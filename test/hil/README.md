@@ -1,0 +1,42 @@
+# Hardware-in-the-loop tests
+
+`test_hil.c` contains Unity tests that run against a **real** chain: start-up, configuration
+read-back, cell voltages (burst = single registers), VTREF/GPIO, self test and open-wire,
+speed switch, balancing (with an operator question) and sleep/restart. They do not write the
+NVM and leave the chain asleep.
+
+The same file is built for the host against the simulator (`make hil-sim`, part of
+`make test`), so the test code is checked on every push.
+
+## Running on a target
+
+1. Implement the functions of [`hil.h`](hil.h) for your board:
+   `hil_port()` (your port, SPI started), `hil_prepare()` (before each test),
+   `hil_putc()` / `hil_getc()` (UART).
+2. Set the chain under test: `-DHIL_N_DEVICES=4 -DHIL_CELL_MASK=0x3FFF`, or
+   `-DHIL_EXTERN_CONFIG=1` and define `const uint8_t hil_n_devices` and
+   `const uint16_t hil_cell_mask` in your code.
+3. Build `test_hil.c`, `hil_common.c`, `test/vendor/unity/unity.c` (with
+   `UNITY_OUTPUT_CHAR(c)` = `hil_putc(c)`) and the library for the target, call `hil_run()`.
+4. Read the protocol on the UART. Interactive steps print `>>> ACTION`, `>>> EXPECTED` and
+   wait for `y` / `n`.
+
+**TMM AMS:** already integrated. Set `USE_L9963E_LIB true`, start the LV test menu (debug1
+pin) and press `4`. Files: `ams-master/source/test/lv/lv_test_l9963e_hil.c` and
+`lv_test_l9963e.cpp`.
+
+## What each test proves
+
+| Test | Proves | Matrix rows |
+|---|---|---|
+| `start_finds_every_device` | wake-up, addressing, configuration with read-back | chain start, config_apply |
+| `configuration_read_back` | every configuration register equals what the library wrote | shadow_verify, reg_read |
+| `cell_voltages_plausible_and_burst_equals_registers` | cell voltages in range, burst 0x78 = single reads, VSUM within 0.5 %, no communication error | meas_*, burst_read |
+| `vtref_and_gpios` | VTREF ≈ 4.9 V, die temperature plausible, burst 0x7B = registers | meas_read_gpios/aux |
+| `self_test_and_wiring` | HWSC passes, no open cell wire, no cell limit flag | diag_hwsc, diag_open_wire, diag_read, diag_clear |
+| `speed_switch_without_errors` | slow → fast → slow without a single communication error | set_iso_freq, chain_probe |
+| `balancing_cell_1_of_device_1` | readback of the balancing state + **operator confirms** only cell 1 balances | bal_* |
+| `sleep_and_restart` | chain sleeps and starts again | chain_sleep, chain_start |
+
+Results go into the HW column of [docs/test-matrix.md](../../docs/test-matrix.md). Checks that
+need an oscilloscope (inter-frame gap, bit rate) are listed there as well.

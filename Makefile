@@ -60,7 +60,7 @@ SIM_TESTS  := $(patsubst test/sim/%.c,%,$(wildcard test/sim/test_*.c))
 TEST_BINS  := $(patsubst %,$(BUILD)/test/%$(EXE),$(TESTS)) $(patsubst %,$(BUILD)/test/sim_%$(EXE),$(SIM_TESTS))
 SIM_SRC    := $(wildcard sim/*.c) $(wildcard trace/*.c)
 
-.PHONY: all lib shared test example examples-linux py gen gen-check cross coverage misra fuzz fuzz-libfuzzer ci clean
+.PHONY: all lib shared test hil-sim example examples-linux py gen gen-check cross coverage misra fuzz fuzz-libfuzzer ci clean
 
 all: lib test
 
@@ -115,6 +115,17 @@ $(BUILD)/libl9963e_sim.a: $(SIMLIB_OBJ)
 $(BUILD)/test/cpp_%$(EXE): test/cpp/%.cpp cpp/l9963e.hpp $(BUILD)/libl9963e_sim.a $(BUILD)/unity.o
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS_TEST) $< $(BUILD)/unity.o $(BUILD)/libl9963e_sim.a -o $@
+
+# hardware-in-the-loop tests (test/hil), built for the host against the simulator so the
+# test code itself is checked on every push; target builds: test/hil/README.md
+HIL_BIN   := $(BUILD)/test/hil_sim$(EXE)
+TEST_BINS += $(HIL_BIN)
+$(HIL_BIN): $(wildcard test/hil/*.c test/hil/*.h) $(BUILD)/libl9963e_sim.a $(BUILD)/unity.o
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_TEST) -Isim -Itest/hil test/hil/test_hil.c test/hil/hil_common.c test/hil/hil_sim.c 	    $(BUILD)/unity.o $(BUILD)/libl9963e_sim.a -o $@
+
+hil-sim: $(HIL_BIN)
+	./$(HIL_BIN)
 
 # host example against the simulator (docs/getting-started.md)
 $(BUILD)/example/host-sim$(EXE): examples/host-sim/main.c $(BUILD)/libl9963e_sim.a

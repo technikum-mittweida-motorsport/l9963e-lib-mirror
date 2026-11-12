@@ -17,7 +17,7 @@ on hardware.** Status per function: [test-matrix.md](test-matrix.md).
 | Static analysis | – | cppcheck MISRA C:2012 addon | every push |
 | Mutation testing | – | Mull | nightly |
 | Big-endian build | – | PowerPC VLE GCC 4.9.4 (`make cross`) | developer PC |
-| Hardware-in-the-loop | `test/hil/` | same Unity tests with a real port | per release (from M6) |
+| Hardware-in-the-loop | `test/hil/` | Unity tests against a real chain; built against the simulator on every push (`make hil-sim`) | per release / bench session |
 
 ## Independent reference model
 
