@@ -37,7 +37,7 @@ In C++ the same struct is filled by `L9963E::Config` (`cfg.devices(10).isoFast()
 | `wire_length_cm` | 50 | longest cable between two neighbours, for the inter-frame time |
 | `wire_eps_r_x100` | 400 | cable insulation permittivity ×100 (PE 225, PVC 400) |
 | `reset_on_init` | true | a chain that is still awake (MCU reset) is soft-reset before numbering |
-| `rolling_counter` | true | check that every answer belongs to its command (DS §4.11.24) |
+| `rolling_counter` | true | check that every answer belongs to its command (DS §4.11.24). Enforced after 8 mirrored answers; if the devices do not mirror it, the library switches the check off itself and logs a warning ([errata.md](errata.md) E7). |
 
 ## `timing` – communication timing
 

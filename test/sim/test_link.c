@@ -350,6 +350,105 @@ static void test_link_frequency_mismatch_breaks_communication(void)
     TEST_ASSERT_NOT_EQUAL(L9963E_OK, l9963e_reg_read(&g_h, 1u, L9963E_REG_DEV_GEN_CFG, &v));
 }
 
+/* ---- review findings: pin setup, coarse time base, rolling counter, init, late bursts ---- */
+
+static void test_txen_setup_time_before_chip_select(void)
+{
+    uint8_t i;
+    fx_setup(3, L9963E_PHY_L9963T, true, false);
+    fx_init();
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_chain_start_blocking(&g_h));
+    for (i = 0u; i < 20u; i++) {
+        read_ids(3);
+    }
+    TEST_ASSERT_EQUAL_UINT32(0u, g_sim.pin_setup_violations);
+}
+
+static void test_slower_pin_needs_longer_setup_setting(void)
+{
+    /* GPIO path of the board needs 5 us: with the 2 us default the L9963T sees the old
+     * TXEN level and the communication breaks; the port setting fixes it */
+    fx_setup(2, L9963E_PHY_L9963T, true, false);
+    g_sim.pin_setup_ns = 5000u;
+    fx_init();
+    (void)l9963e_chain_start_blocking(&g_h);
+    TEST_ASSERT_TRUE(g_sim.pin_setup_violations > 0u);
+
+    fx_setup(2, L9963E_PHY_L9963T, true, false);
+    g_sim.pin_setup_ns = 5000u;
+    g_sim.port.caps.pin_setup_ns = 6000u;
+    fx_init();
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_chain_start_blocking(&g_h));
+    read_ids(2);
+    TEST_ASSERT_EQUAL_UINT32(0u, g_sim.pin_setup_violations);
+}
+
+static void test_coarse_time_base_keeps_the_inter_frame_gap(void)
+{
+    uint8_t i;
+    fx_setup(1, L9963E_PHY_L9963T, true, false);
+    g_cfg.chain.iso_freq = L9963E_ISO_FAST;
+    g_sim.time_res_us = 20u;           /* like the AMS: 50 kHz system timer */
+    g_sim.port.caps.time_res_us = 20u; /* the port tells the library */
+    fx_init();
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_chain_start_blocking(&g_h));
+    for (i = 0u; i < 30u; i++) {
+        read_ids(1);
+    }
+    TEST_ASSERT_EQUAL_UINT32(0u, g_sim.gap_violations);
+    TEST_ASSERT_TRUE(g_sim.min_cmd_gap_us >= l9963e_get_timing(&g_h)->inter_frame_us);
+}
+
+static void test_rolling_counter_is_verified_on_mirroring_devices(void)
+{
+    fx_setup(2, L9963E_PHY_L9963T, true, false);
+    fx_init();
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_chain_start_blocking(&g_h));
+    TEST_ASSERT_TRUE(g_h.rc_verified);
+    TEST_ASSERT_TRUE(l9963e_get_config(&g_h)->chain.rolling_counter);
+}
+
+static void test_rolling_counter_check_switches_off_if_never_mirrored(void)
+{
+    /* devices that do not mirror bit 24 at all: the start-up still succeeds, the
+     * check is disabled with a warning instead of failing every answer */
+    fx_setup(2, L9963E_PHY_L9963T, true, false);
+    g_sim.rc_broken = true;
+    fx_init();
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_chain_start_blocking(&g_h));
+    TEST_ASSERT_FALSE(l9963e_get_config(&g_h)->chain.rolling_counter);
+    TEST_ASSERT_TRUE(g_h.stats.rolling >= 4u);
+    read_ids(2);
+}
+
+static void test_init_drives_txen_and_isofreq(void)
+{
+    fx_setup(2, L9963E_PHY_L9963T, true, false);
+    g_sim.txen = false; /* left low by a previous handle */
+    g_sim.isofreq_pin = true;
+    fx_init();
+    TEST_ASSERT_TRUE(g_sim.txen);
+    TEST_ASSERT_FALSE(g_sim.isofreq_pin);
+}
+
+static void test_late_burst_frames_are_read_again(void)
+{
+    uint32_t fr[18];
+    uint8_t txen;
+    for (txen = 0u; txen < 2u; txen++) {
+        fx_setup(4, L9963E_PHY_L9963T, txen == 1u, false);
+        g_cfg.timing.burst_wait_us = 20u; /* far too short: the answer frames are still on their way */
+        g_cfg.timing.retries = 0u;
+        fx_addressed(L9963E_ISO_SLOW);
+        *l9963e_sim_reg(&g_sim, 4u, L9963E_REG_VCELL5) = 0x1ABCDu;
+        *l9963e_sim_reg(&g_sim, 4u, L9963E_REG_VCELLS_EN) = 0x3FFFu;
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_burst_read(&g_h, 4u, L9963E_BURST_CMD_0X78, fr));
+        TEST_ASSERT_EQUAL_HEX32(0x3ABCDu, fr[4]);
+        TEST_ASSERT_EQUAL_UINT32(0u, g_h.stats.burst);
+        read_ids(4);
+    }
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -377,5 +476,12 @@ int main(void)
     RUN_TEST(test_missing_burst_frame_is_detected_and_retried);
     RUN_TEST(test_burst_bne_mode);
     RUN_TEST(test_link_frequency_mismatch_breaks_communication);
+    RUN_TEST(test_txen_setup_time_before_chip_select);
+    RUN_TEST(test_slower_pin_needs_longer_setup_setting);
+    RUN_TEST(test_coarse_time_base_keeps_the_inter_frame_gap);
+    RUN_TEST(test_rolling_counter_is_verified_on_mirroring_devices);
+    RUN_TEST(test_rolling_counter_check_switches_off_if_never_mirrored);
+    RUN_TEST(test_init_drives_txen_and_isofreq);
+    RUN_TEST(test_late_burst_frames_are_read_again);
     return UNITY_END();
 }

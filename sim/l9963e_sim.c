@@ -561,10 +561,26 @@ static void process_command(l9963e_sim_t *s, const uint8_t frame[5], l9963e_iso_
 
 /* ---- port callbacks ------------------------------------------------------- */
 
+/* level the L9963T samples at NCS assertion: a change younger than the setup time is not seen */
+static bool latch_pin(l9963e_sim_t *s, bool level, bool prev, bool *pending, uint32_t change_us)
+{
+    if (!*pending) {
+        return level;
+    }
+    if ((uint64_t)(s->now_us - change_us) * 1000u >= s->pin_setup_ns) {
+        *pending = false;
+        return level;
+    }
+    s->pin_setup_violations++;
+    return prev;
+}
+
 static l9963e_status_t sim_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_t len)
 {
     l9963e_sim_t *s = (l9963e_sim_t *)ctx;
     size_t off;
+    const bool txen = latch_pin(s, s->txen, s->txen_prev, &s->txen_pending, s->txen_change_us);
+    const bool isofreq = latch_pin(s, s->isofreq_pin, s->isofreq_prev, &s->isofreq_pending, s->isofreq_change_us);
     static const uint8_t idle[5] = { 0xFFu, 0xFFu, 0xFFu, 0xFFu, 0xFFu };
     static const uint8_t busy[5] = { 0xC1u, 0xFCu, 0xFFu, 0xFCu, 0xDEu };
     static const uint8_t tmo[5] = { 0xC1u, 0xFCu, 0xFFu, 0xFCu, 0x87u };
@@ -577,7 +593,7 @@ static l9963e_status_t sim_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_
         bool is_cmd;
         /* L9963T Table 9: ISOFREQ is latched at NCS assertion; RX uses it at once,
          * TX only after the frame of this NCS window has been transmitted */
-        const l9963e_iso_freq_t latched = s->isofreq_pin ? L9963E_ISO_FAST : L9963E_ISO_SLOW;
+        const l9963e_iso_freq_t latched = isofreq ? L9963E_ISO_FAST : L9963E_ISO_SLOW;
         if (s->port.caps.phy == L9963E_PHY_L9963T) {
             s->rx_freq = latched;
         }
@@ -600,7 +616,7 @@ static l9963e_status_t sim_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_
         }
         /* MOSI */
         is_cmd = l9963e_frame_crc_ok(mosi) && ((mosi[0] & 0x80u) != 0u);
-        if ((s->port.caps.phy == L9963E_PHY_L9963T) && !s->txen) {
+        if ((s->port.caps.phy == L9963E_PHY_L9963T) && !txen) {
             s->tx_freq = latched; /* nothing transmitted: TX takes the new rate at once */
             continue;
         }
@@ -608,6 +624,15 @@ static l9963e_status_t sim_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_
             const l9963e_iso_freq_t f = (s->port.caps.phy == L9963E_PHY_L9963T) ? s->tx_freq : dev_freq(&s->dev[0]);
             if (in_flight(s)) {
                 s->gap_violations++;
+            }
+            {
+                /* gap from the END of the previous command frame to the START of this one,
+                 * the quantity the inter-frame time of DS eq. (20) applies to */
+                const uint32_t start = s->now_us - 5u * s->byte_time_us;
+                if ((s->commands > 0u) && ((start - s->last_cmd_us) < s->min_cmd_gap_us)) {
+                    s->min_cmd_gap_us = start - s->last_cmd_us;
+                }
+                s->last_cmd_us = s->now_us;
             }
             process_command(s, mosi, f);
         }
@@ -621,7 +646,8 @@ static l9963e_status_t sim_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_
 static uint32_t sim_time(void *ctx)
 {
     l9963e_sim_t *s = (l9963e_sim_t *)ctx;
-    return s->now_us++;
+    const uint32_t t = s->now_us++;
+    return (s->time_res_us > 1u) ? ((t / s->time_res_us) * s->time_res_us) : t;
 }
 
 static void sim_delay(void *ctx, uint32_t us)
@@ -635,9 +661,19 @@ static void sim_pin_write(void *ctx, l9963e_pin_t pin, bool level)
     l9963e_sim_t *s = (l9963e_sim_t *)ctx;
     switch (pin) {
     case L9963E_PIN_TXEN:
+        if (level != s->txen) {
+            s->txen_prev = s->txen;
+            s->txen_pending = true;
+            s->txen_change_us = s->now_us;
+        }
         s->txen = level;
         break;
     case L9963E_PIN_ISOFREQ:
+        if (level != s->isofreq_pin) {
+            s->isofreq_prev = s->isofreq_pin;
+            s->isofreq_pending = true;
+            s->isofreq_change_us = s->now_us;
+        }
         s->isofreq_pin = level;
         break;
     case L9963E_PIN_TXAMP:
@@ -680,6 +716,10 @@ void l9963e_sim_init(l9963e_sim_t *s, uint8_t n, l9963e_phy_t phy, bool has_txen
     s->n_devices = n;
     s->byte_time_us = 2u;
     s->txen = true;
+    s->txen_prev = true;
+    s->pin_setup_ns = 1400u;
+    s->time_res_us = 1u;
+    s->min_cmd_gap_us = 0xFFFFFFFFu;
     s->tx_freq = L9963E_ISO_SLOW;
     s->rx_freq = L9963E_ISO_SLOW;
     s->inject_burst_drop_index = 0xFFu;
@@ -760,6 +800,8 @@ void l9963e_sim_force_addressed(l9963e_sim_t *s, l9963e_iso_freq_t f)
         d->last_rx_us = s->now_us;
     }
     s->isofreq_pin = (f == L9963E_ISO_FAST);
+    s->isofreq_prev = s->isofreq_pin;
+    s->isofreq_pending = false;
     s->tx_freq = f;
     s->rx_freq = f;
 }

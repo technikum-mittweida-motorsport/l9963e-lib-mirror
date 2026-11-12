@@ -41,6 +41,8 @@ Working ports: [`examples/`](../examples) and, for the SPC58 of the AMS,
 | `has_txamp` | the MCU drives **TXAMP** (high isoSPI amplitude). |
 | `has_dis` | the MCU drives **DIS** (transceiver sleep). |
 | `hw_inter_frame` | your SPI hardware already guarantees the inter-frame gap (e.g. a delay-after-transfer register set for the slowest case). The library then does not wait. Normally `false`. |
+| `time_res_us` | resolution of `time_us()` in µs, 0 = exact. A 50 kHz timer has 20. Every wait is extended by it, so a coarse counter never shortens a datasheet minimum. |
+| `pin_setup_ns` | time between a level change of TXEN/ISOFREQ/TXAMP/DIS and the next chip select, 0 = 2000 ns. The L9963T samples TXEN at NCS and needs TTXEN_DEGLITCH + its RC filter (≈ 1.4 µs, DS13590 §3.2.1.6). Increase it if your GPIO path is slower. |
 
 The library picks the answer strategy from these flags (see [timing.md](timing.md)):
 
@@ -58,6 +60,9 @@ The library picks the answer strategy from these flags (see [timing.md](timing.m
   edge of NCS.
 - **Pin levels before start-up:** DIS low (enabled), TXEN high, ISOFREQ low (slow). NSLAVE low
   for slave mode (strap or GPIO).
+- **Coarse time base:** if `time_us()` counts in steps (e.g. 20 µs), set `time_res_us`. Without
+  it the library may start a frame up to one step too early. `delay_us()` must never return
+  early; with a coarse timer round the ticks up.
 - **Do not add your own delays** between frames; the library computes the datasheet minimum
   and waits only the remaining time. Extra delays only make it slower.
 - **Watchdog:** `l9963e_chain_start_blocking()` can take up to `cfg.timing.startup_timeout_ms`.

@@ -61,6 +61,13 @@ typedef struct {
     bool has_txamp;      /**< pin_write(L9963E_PIN_TXAMP) works */
     bool has_dis;        /**< pin_write(L9963E_PIN_DIS) works */
     bool hw_inter_frame; /**< the SPI peripheral already guarantees the inter-frame gap: library does not wait */
+    /** Resolution of time_us() in microseconds (0 or 1 = exact). Every wait is extended by it,
+     *  so a coarse counter never shortens a datasheet minimum (e.g. 20 for a 50 kHz timer). */
+    uint16_t time_res_us;
+    /** Time between a level change of TXEN/ISOFREQ/TXAMP/DIS and the next chip select.
+     *  0 = default 2000 ns (L9963T: TTXEN_DEGLITCH 687.5 ns + RC filter 700 ns, DS13590 3.2.1.6).
+     *  Increase it if your GPIO needs longer to settle. */
+    uint16_t pin_setup_ns;
 } l9963e_port_caps_t;
 
 /**

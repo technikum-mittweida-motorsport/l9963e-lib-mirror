@@ -33,6 +33,12 @@
 
 #define NOP_ADDR L9963E_REG_DEV_GEN_CFG
 #define RX_QUEUE_DEPTH (20u) /* L9963T MAX_RX_QUEUE_FRAME_NUMBER */
+#define PIN_SETUP_NS_DEFAULT (2000u) /* L9963T TTXEN_DEGLITCH + RC filter, DS13590 3.2.1.6 */
+/* Rolling counter self check (DS 4.11.24 says the devices mirror bit 24, Table 31 marks it
+ * "don't care"): enforced only after RC_HITS_TO_VERIFY mirrored answers in a row; switched
+ * off with a warning if RC_MISSES_TO_DISABLE otherwise valid answers did not mirror it first. */
+#define RC_HITS_TO_VERIFY (8u)
+#define RC_MISSES_TO_DISABLE (4u)
 
 /* ---- small helpers -------------------------------------------------------- */
 
@@ -44,10 +50,12 @@ void l9963e_delay(l9963e_t *h, uint32_t us)
 
 void l9963e_wait_since(l9963e_t *h, uint32_t t0, uint32_t gap_us)
 {
+    /* a coarse time base may report "gap elapsed" up to one step early */
+    const uint32_t need = gap_us + (uint32_t)h->port->caps.time_res_us;
     uint32_t el = l9963e_elapsed_us(h, t0);
-    while (el < gap_us) {
+    while (el < need) {
         if (h->port->delay_us != NULL) {
-            h->port->delay_us(h->port->ctx, gap_us - el);
+            h->port->delay_us(h->port->ctx, need - el);
         }
         el = l9963e_elapsed_us(h, t0);
     }
@@ -74,6 +82,9 @@ void l9963e_pin(l9963e_t *h, l9963e_pin_t pin, bool level)
 {
     if (h->port->pin_write != NULL) {
         h->port->pin_write(h->port->ctx, pin, level);
+        /* TXEN, ISOFREQ, TXAMP and DIS are sampled by the L9963T at the next NCS edge */
+        h->t_pin_us = h->port->time_us(h->port->ctx);
+        h->pin_pending = true;
     }
 }
 
@@ -172,7 +183,14 @@ l9963e_status_t l9963e_init(l9963e_t *h, const l9963e_port_t *port, const l9963e
     h->link_mode = (port->caps.has_bne && port->caps.has_txen) ? L9963E_LINK_BNE : L9963E_LINK_PIPELINED;
     h->chain_state = L9963E_CHAIN_OFF;
     apply_timing(h, L9963E_ISO_SLOW); /* addressing always starts slow (DS 4.1.2.2) */
+    /* drive the pins to the state the handle assumes (the port may have left them anywhere) */
     h->txen_level = true;
+    if (port->caps.has_txen) {
+        l9963e_pin(h, L9963E_PIN_TXEN, true);
+    }
+    if (port->caps.has_isofreq) {
+        l9963e_pin(h, L9963E_PIN_ISOFREQ, false);
+    }
     return L9963E_OK;
 }
 
@@ -227,7 +245,14 @@ static void set_txen(l9963e_t *h, bool level)
 
 static l9963e_status_t xfer(l9963e_t *h, const uint8_t *tx, uint8_t *rx, size_t len)
 {
-    const l9963e_status_t st = h->port->spi_xfer(h->port->ctx, tx, rx, len);
+    l9963e_status_t st;
+    if (h->pin_pending) {
+        /* setup time of the pins latched at NCS assertion (L9963T DS13590 3.2.1.6) */
+        const uint32_t ns = (h->port->caps.pin_setup_ns != 0u) ? h->port->caps.pin_setup_ns : PIN_SETUP_NS_DEFAULT;
+        l9963e_wait_since(h, h->t_pin_us, (ns + 999u) / 1000u);
+        h->pin_pending = false;
+    }
+    st = h->port->spi_xfer(h->port->ctx, tx, rx, len);
     h->stats.frames += (uint32_t)(len / L9963E_FRAME_LEN);
     return (st == L9963E_OK) ? L9963E_OK : L9963E_ERR_PORT;
 }
@@ -236,10 +261,10 @@ static l9963e_status_t xfer(l9963e_t *h, const uint8_t *tx, uint8_t *rx, size_t 
 static l9963e_status_t send_cmd(l9963e_t *h, const uint8_t cmd[L9963E_FRAME_LEN], uint8_t rx[L9963E_FRAME_LEN])
 {
     l9963e_status_t st;
+    set_txen(h, true); /* before the gap: the gap then also covers the TXEN setup time */
     if (h->any_cmd && !h->port->caps.hw_inter_frame) {
         l9963e_wait_since(h, h->t_last_cmd_us, h->gap_after_last_us);
     }
-    set_txen(h, true);
     st = xfer(h, cmd, rx, L9963E_FRAME_LEN);
     h->t_last_cmd_us = h->port->time_us(h->port->ctx);
     h->gap_after_last_us = h->timing.inter_frame_us;
@@ -251,6 +276,7 @@ static l9963e_status_t send_cmd(l9963e_t *h, const uint8_t cmd[L9963E_FRAME_LEN]
 static l9963e_status_t fetch(l9963e_t *h, uint8_t rx[L9963E_FRAME_LEN], bool wait_answer)
 {
     static const uint8_t dummy[L9963E_FRAME_LEN] = { 0u, 0u, 0u, 0u, 0u };
+    set_txen(h, false); /* before waiting: the wait then also covers the TXEN setup time */
     if (wait_answer) {
         if (h->link_mode == L9963E_LINK_BNE) {
             const uint32_t limit = 2u * h->gap_after_last_us + 50u;
@@ -266,7 +292,6 @@ static l9963e_status_t fetch(l9963e_t *h, uint8_t rx[L9963E_FRAME_LEN], bool wai
             /* hardware guarantees the gap */
         }
     }
-    set_txen(h, false);
     return xfer(h, dummy, rx, L9963E_FRAME_LEN);
 }
 
@@ -359,7 +384,9 @@ static l9963e_status_t eval_answer(l9963e_t *h, l9963e_txn_op_t *op, const uint8
         st = l9963e_frame_check_broadcast_echo(rx, op->addr, op->data);
         if ((st != L9963E_OK) && (h->port->caps.phy == L9963E_PHY_L9963T) &&
             (frame_is_idle(rx) || (st == L9963E_ERR_CRC))) {
-            /* behind an L9963T no master unit generates the broadcast echo */
+            /* behind an L9963T no master unit generates the broadcast echo: the empty queue
+             * reads idle, or - if SDO floats - anything with a wrong CRC. Accepted on purpose;
+             * every broadcast write is verified by reading the devices back afterwards. */
             st = L9963E_OK;
         }
         return st;
@@ -371,9 +398,25 @@ static l9963e_status_t eval_answer(l9963e_t *h, l9963e_txn_op_t *op, const uint8
     if (st != L9963E_OK) {
         return st;
     }
-    if (h->cfg.chain.rolling_counter && ((gsw & L9963E_GSW_ROLLING) != op->rc)) {
-        h->stats.rolling++;
-        return L9963E_ERR_ECHO; /* answer belongs to another (older) command */
+    if (h->cfg.chain.rolling_counter) {
+        if ((gsw & L9963E_GSW_ROLLING) != op->rc) {
+            h->stats.rolling++;
+            if (!h->rc_verified) {
+                h->rc_hits = 0u;
+                h->rc_misses++;
+                if (h->rc_misses >= RC_MISSES_TO_DISABLE) {
+                    /* CRC, device and address right, only the counter not mirrored, again and
+                     * again before it ever worked: these devices do not support it */
+                    h->cfg.chain.rolling_counter = false;
+                    l9963e_log(h, L9963E_LOG_WARN, "l9963e: devices do not mirror the rolling counter, check disabled");
+                }
+            }
+            return L9963E_ERR_ECHO; /* answer belongs to another (older) command */
+        }
+        if (!h->rc_verified) {
+            h->rc_hits++;
+            h->rc_verified = (h->rc_hits >= RC_HITS_TO_VERIFY);
+        }
     }
     note_gsw(h, op->dev, gsw);
     if ((op->flags & L9963E_OPF_WRITE) != 0u) {
@@ -695,8 +738,22 @@ l9963e_status_t l9963e_link_resync(l9963e_t *h)
 
 /* ---- burst ---------------------------------------------------------------- */
 
+/* one frame from the L9963T RX queue during a burst (TXEN = 0, or a dummy without TXEN) */
+static l9963e_status_t burst_fetch(l9963e_t *h, uint8_t rx[L9963E_FRAME_LEN])
+{
+    static const uint8_t dummy[L9963E_FRAME_LEN] = { 0u, 0u, 0u, 0u, 0u };
+    if (h->port->caps.has_txen) {
+        return fetch(h, rx, false);
+    }
+    return xfer(h, dummy, rx, L9963E_FRAME_LEN);
+}
+
 static l9963e_status_t burst_once(l9963e_t *h, uint8_t dev, uint8_t cmd, uint32_t *frames, uint8_t n)
 {
+    /* time of one 40-bit frame on isoSPI, and how long late frames are waited for in total */
+    const uint32_t frame_us = (h->iso_freq == L9963E_ISO_FAST) ? 16u : 123u;
+    const uint32_t budget = h->timing.burst_wait_us + ((h->iso_freq == L9963E_ISO_FAST) ? 400u : 3000u) +
+                            h->timing.inter_frame_us;
     uint8_t tx[L9963E_FRAME_LEN];
     uint8_t rx[L9963E_FRAME_LEN];
     uint8_t buf[18u * L9963E_FRAME_LEN];
@@ -742,11 +799,13 @@ static l9963e_status_t burst_once(l9963e_t *h, uint8_t dev, uint8_t cmd, uint32_
                     }
                 }
             }
-            if (h->port->caps.has_txen) {
-                st = fetch(h, &buf[(uint32_t)k * L9963E_FRAME_LEN], false);
-            } else {
-                static const uint8_t dummy[L9963E_FRAME_LEN] = { 0u, 0u, 0u, 0u, 0u };
-                st = xfer(h, dummy, &buf[(uint32_t)k * L9963E_FRAME_LEN], L9963E_FRAME_LEN);
+            st = burst_fetch(h, &buf[(uint32_t)k * L9963E_FRAME_LEN]);
+            /* without BNE a frame may still be on its way (long chain, slow cable):
+             * the queue then reads idle - read again instead of failing the burst */
+            while ((st == L9963E_OK) && (h->link_mode != L9963E_LINK_BNE) &&
+                   frame_is_idle(&buf[(uint32_t)k * L9963E_FRAME_LEN]) && (l9963e_elapsed_us(h, t_cmd) < budget)) {
+                l9963e_delay(h, frame_us);
+                st = burst_fetch(h, &buf[(uint32_t)k * L9963E_FRAME_LEN]);
             }
             if (st != L9963E_OK) {
                 return st;

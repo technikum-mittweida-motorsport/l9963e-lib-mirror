@@ -104,7 +104,12 @@ typedef struct l9963e {
     uint32_t gap_after_last_us;   /* gap the last command frame requires */
     bool any_cmd;                 /* a command was sent since init */
     bool txen_level;              /* last level driven on TXEN */
+    bool pin_pending;             /* a latched pin changed: wait the setup time before the next NCS */
+    uint32_t t_pin_us;            /* time of that pin change */
     uint8_t rc;                   /* rolling counter (GSW bit 24) of the last command */
+    bool rc_verified;             /* the devices mirrored the rolling counter often enough */
+    uint8_t rc_hits;              /* consecutive mirrored answers before verification */
+    uint8_t rc_misses;            /* not mirrored answers before verification */
     l9963e_pending_t pending;
     uint32_t shadow[L9963E_MAX_DEVICES][L9963E_SHADOW_COUNT];
     uint32_t shadow_valid[L9963E_MAX_DEVICES];

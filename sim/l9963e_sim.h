@@ -111,6 +111,17 @@ typedef struct l9963e_sim {
     uint32_t gap_violations;             /* command while an answer was still travelling */
     uint32_t rc_seen[2];                 /* rolling counter values received */
     uint32_t wake_frames;
+    /* L9963T pin sampling at NCS (DS13590 3.2.1.6): a level change needs pin_setup_ns */
+    uint32_t pin_setup_ns;               /* default 1400 ns (TTXEN_DEGLITCH + RC filter) */
+    uint32_t pin_setup_violations;       /* NCS came too early after a TXEN/ISOFREQ change */
+    bool txen_prev, txen_pending;
+    uint32_t txen_change_us;
+    bool isofreq_prev, isofreq_pending;
+    uint32_t isofreq_change_us;
+    /* time base seen by the library */
+    uint32_t time_res_us;                /* time_us() returns multiples of this (default 1) */
+    uint32_t last_cmd_us;                /* real time at the end of the last transmitted command */
+    uint32_t min_cmd_gap_us;             /* shortest real gap: end of a command -> start of the next */
 } l9963e_sim_t;
 
 /**

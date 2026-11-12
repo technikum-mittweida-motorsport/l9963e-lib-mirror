@@ -13,6 +13,9 @@ the library does about it.
 | E3 | p.125, GPIO_BIST_FAIL | Field `VTREF_BIST_FAIL` is described like the VCOM comparator BIST. ST staff in the community state it refers to the **VTREF comparator** BIST. | Field kept under its datasheet name; API documents it as VTREF comparator BIST failure. |
 | E4 | ADCV_CONV | Datasheet spells the field `CYCLIC_CONTINOUS`. | Generated macro keeps the datasheet spelling for traceability. |
 | E5 | Register map text layer | Three field names are split by the PDF layout (`threshVcellUV`, `VCELL4_EN`, `GPI3`). | Corrected by explicit, checked fixups in `tools/regsgen/extract_from_datasheet.py`. |
+| E6 | Tables 20/22/29 | "CRC calculated on the [39-7] field" (33 bits). The five special frames of Table 30 only have a valid CRC if bits 39..6 (34 bits, CRC field zero) are used. | CRC over bits 39..6; the Table 30 frames are unit-test vectors. |
+| E7 | §4.11.24 vs. Table 31 | The text says the device answers with the same rolling counter value; Table 31 marks GSW bit 24 "X = don't care". | Check enabled by default, enforced only after 8 mirrored answers in a row; if 4 otherwise valid answers do not mirror it first, the check switches itself off with a warning (`cfg.chain.rolling_counter` turns false). |
+| E8 | DS13590 §3.2.1.6 | TXEN is latched at NCS assertion and must be stable TTXEN_DEGLITCH (≤ 687.5 ns) + RC filter (≤ 700 ns) before. | After every change of TXEN/ISOFREQ/TXAMP/DIS the next chip select waits `caps.pin_setup_ns` (default 2 µs); the pin is changed before the inter-frame wait, so this is usually free. |
 
 ## Differences to the ST AutoDevKit driver (AEK_POW_BMS63EN)
 
@@ -67,3 +70,12 @@ Found while transcribing the burst layouts from DS Tables 24-26 (checked against
 - Board configuration (AutoDevKit `board.c`): MCU pad PA2, wired to L9963T BNE, is a push-pull
   output driven low. In slave mode BNE is an output of the L9963T, so both drive the line.
 - Host tests: `test/targets.mak` concatenates the C and C++ source lists without a space.
+- `BMSSlave::StartSleepBalancing` cannot balance during sleep: DS §4.7.3.1 *"Manual Balancing does
+  not support the Silent Balancing state"*, and every frame to an upper unit wakes the lower units
+  that already got GO2SLP (DS §4.1.5). Needs timed balancing with times per cell and one broadcast
+  GO2SLP (`l9963e_chain_sleep`).
+- The AMS system timer runs at 50 kHz: `System::getTimeUs()` has 20 µs steps and
+  `System::delayUs()` rounds down. The AMS port sets `time_res_us = 20` and rounds delays up.
+- Board: if PA2 drives against the L9963T BNE output, the L9963T detects the short
+  (DS13590 §3.2.1.5, TBNE_SHORT_DET) and sets BNE high-impedance until the next DIS toggle -
+  no damage, but BNE is unusable until PA2 is an input.
