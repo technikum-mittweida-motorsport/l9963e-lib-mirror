@@ -149,7 +149,7 @@ static void finish_conversion(l9963e_sim_dev_t *d)
                 R(d, 0x43u) |= 1uL << c; /* VCELLx_UV */
             }
         }
-        R(d, (uint8_t)(0x21u + c)) = (1uL << 16) | code; /* d_rdy + VCell */
+        R(d, (uint8_t)(0x21u + c)) = (BIT(en, c) << 16) | code; /* d_rdy only for enabled cells */
     }
     R(d, 0x40u) = (sum >> 2) & 0x3FFFFu;                           /* vsum_batt19_2 */
     R(d, 0x41u) = ((sum & 3u) << 16) | (((sum * 89u) / 1330u) & 0xFFFFu); /* vsum_batt1_0, VBATT_DIV */
@@ -224,8 +224,7 @@ static void sim_update(l9963e_sim_t *s)
     for (i = 0u; i < L9963E_SIM_QUEUE; i++) {
         l9963e_sim_answer_t *a = &s->inflight[i];
         if (a->valid && ((int32_t)(s->now_us - a->ready_us) >= 0)) {
-            const l9963e_iso_freq_t rx_freq =
-                (s->port.caps.phy == L9963E_PHY_L9963T) ? (s->isofreq_pin ? L9963E_ISO_FAST : L9963E_ISO_SLOW) : a->freq;
+            const l9963e_iso_freq_t rx_freq = (s->port.caps.phy == L9963E_PHY_L9963T) ? s->rx_freq : a->freq;
             if (a->freq == rx_freq) {
                 rxq_push(s, a->frame);
             }
@@ -532,6 +531,12 @@ static l9963e_status_t sim_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_
     for (off = 0u; off < len; off += 5u) {
         const uint8_t *mosi = &tx[off];
         bool is_cmd;
+        /* L9963T Table 9: ISOFREQ is latched at NCS assertion; RX uses it at once,
+         * TX only after the frame of this NCS window has been transmitted */
+        const l9963e_iso_freq_t latched = s->isofreq_pin ? L9963E_ISO_FAST : L9963E_ISO_SLOW;
+        if (s->port.caps.phy == L9963E_PHY_L9963T) {
+            s->rx_freq = latched;
+        }
         s->now_us += 5u * s->byte_time_us;
         sim_update(s);
         while (s->inject_stale > 0u) {
@@ -552,7 +557,8 @@ static l9963e_status_t sim_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_
         /* MOSI */
         is_cmd = l9963e_frame_crc_ok(mosi) && ((mosi[0] & 0x80u) != 0u);
         if ((s->port.caps.phy == L9963E_PHY_L9963T) && !s->txen) {
-            continue; /* TXEN low: nothing is transmitted */
+            s->tx_freq = latched; /* nothing transmitted: TX takes the new rate at once */
+            continue;
         }
         if (is_cmd) {
             const l9963e_iso_freq_t f = (s->port.caps.phy == L9963E_PHY_L9963T) ? s->tx_freq : dev_freq(&s->dev[0]);
@@ -562,7 +568,7 @@ static l9963e_status_t sim_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_
             process_command(s, mosi, f);
         }
         if (s->port.caps.phy == L9963E_PHY_L9963T) {
-            s->tx_freq = s->isofreq_pin ? L9963E_ISO_FAST : L9963E_ISO_SLOW; /* L9963T 4.4 */
+            s->tx_freq = latched; /* L9963T 4.4 / Table 9 */
         }
     }
     return L9963E_OK;
@@ -625,6 +631,7 @@ void l9963e_sim_init(l9963e_sim_t *s, uint8_t n, l9963e_phy_t phy, bool has_txen
     s->byte_time_us = 2u;
     s->txen = true;
     s->tx_freq = L9963E_ISO_SLOW;
+    s->rx_freq = L9963E_ISO_SLOW;
     s->inject_burst_drop_index = 0xFFu;
     for (i = 0u; i < n; i++) {
         reset_regs(&s->dev[i]);
@@ -704,6 +711,7 @@ void l9963e_sim_force_addressed(l9963e_sim_t *s, l9963e_iso_freq_t f)
     }
     s->isofreq_pin = (f == L9963E_ISO_FAST);
     s->tx_freq = f;
+    s->rx_freq = f;
 }
 
 void l9963e_sim_power_cycle(l9963e_sim_t *s)

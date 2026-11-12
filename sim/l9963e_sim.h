@@ -79,6 +79,7 @@ typedef struct l9963e_sim {
     bool txamp_pin;
     bool dis_pin;
     l9963e_iso_freq_t tx_freq;           /* frequency the next transmitted frame uses */
+    l9963e_iso_freq_t rx_freq;           /* ISOFREQ latched at the last NCS assertion (RX side) */
     l9963e_sim_answer_t inflight[L9963E_SIM_QUEUE];
     uint8_t rxq[L9963E_SIM_QUEUE][5];
     uint8_t rxq_head;

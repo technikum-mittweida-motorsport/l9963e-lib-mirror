@@ -29,5 +29,7 @@
 #include "l9963e_port.h"
 #include "l9963e_config.h"
 #include "l9963e_core.h"
+#include "l9963e_chain.h"
+#include "l9963e_meas.h"
 
 #endif /* L9963E_H */
