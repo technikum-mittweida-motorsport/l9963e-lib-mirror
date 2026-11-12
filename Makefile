@@ -58,7 +58,7 @@ CFLAGS_TEST := $(CSTD) -Wall -Wextra -Werror $(OPT) $(INC) -I$(UNITY_DIR) -Itest
 TESTS      := $(patsubst test/unit/%.c,%,$(wildcard test/unit/test_*.c))
 SIM_TESTS  := $(patsubst test/sim/%.c,%,$(wildcard test/sim/test_*.c))
 TEST_BINS  := $(patsubst %,$(BUILD)/test/%$(EXE),$(TESTS)) $(patsubst %,$(BUILD)/test/sim_%$(EXE),$(SIM_TESTS))
-SIM_SRC    := $(wildcard sim/*.c)
+SIM_SRC    := $(wildcard sim/*.c) $(wildcard trace/*.c)
 
 .PHONY: all lib shared test example examples-linux py gen gen-check cross coverage misra fuzz fuzz-libfuzzer ci clean
 
@@ -84,15 +84,15 @@ $(BUILD)/test/%$(EXE): test/unit/%.c $(BUILD)/libl9963e.a $(BUILD)/unity.o $(wil
 
 # simulator tests build the sources themselves, with every optional feature enabled
 SIM_DEFS := -DL9963E_ENABLE_NVM_WRITE=1
-$(BUILD)/test/sim_%$(EXE): test/sim/%.c $(SIM_SRC) $(SRC) $(BUILD)/unity.o $(wildcard test/sim/*.h sim/*.h include/l9963e/*.h src/*.h)
+$(BUILD)/test/sim_%$(EXE): test/sim/%.c $(SIM_SRC) $(SRC) $(BUILD)/unity.o $(wildcard test/sim/*.h sim/*.h trace/*.h include/l9963e/*.h src/*.h)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS_TEST) $(SIM_DEFS) -Isim -Itest/sim -Isrc $< $(SIM_SRC) $(SRC) $(BUILD)/unity.o -o $@
+	$(CC) $(CFLAGS_TEST) $(SIM_DEFS) -Isim -Itrace -Itest/sim -Isrc $< $(SIM_SRC) $(SRC) $(BUILD)/unity.o -o $@
 
 # C++ wrapper tests (cpp/l9963e.hpp): library + simulator as a C archive, test as C++11
 # without exceptions/RTTI like on an embedded target
 CXXFLAGS_TEST := -std=c++11 -fno-exceptions -fno-rtti -Wall -Wextra -Werror -pedantic $(OPT) $(INC) -Icpp -Isim \
                  -I$(UNITY_DIR) -DUNITY_INCLUDE_DOUBLE $(SAN_FLAGS) $(EXTRA_CFLAGS)
-SIMLIB_OBJ := $(patsubst src/%.c,$(BUILD)/simobj/%.o,$(SRC)) $(patsubst sim/%.c,$(BUILD)/simobj/%.o,$(SIM_SRC))
+SIMLIB_OBJ := $(patsubst %.c,$(BUILD)/simobj/%.o,$(notdir $(SRC) $(SIM_SRC)))
 CPP_TESTS  := $(patsubst test/cpp/%.cpp,%,$(wildcard test/cpp/test_*.cpp))
 CPP_BINS   := $(patsubst %,$(BUILD)/test/cpp_%$(EXE),$(CPP_TESTS))
 TEST_BINS  += $(CPP_BINS)
@@ -104,6 +104,10 @@ $(BUILD)/simobj/%.o: src/%.c $(wildcard include/l9963e/*.h src/*.h)
 $(BUILD)/simobj/%.o: sim/%.c $(wildcard include/l9963e/*.h sim/*.h)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_TEST) $(SIM_DEFS) -Isim -Isrc -c $< -o $@
+
+$(BUILD)/simobj/%.o: trace/%.c $(wildcard include/l9963e/*.h trace/*.h)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_TEST) -Itrace -c $< -o $@
 
 $(BUILD)/libl9963e_sim.a: $(SIMLIB_OBJ)
 	$(AR) rcs $@ $^
@@ -161,6 +165,7 @@ PPC_CXXFLAGS := -mcpu=e200z4 -mvle -meabi -msdata=none -std=gnu++11 -fno-excepti
 cross:
 	@mkdir -p $(BUILD)/ppc
 	@for s in $(SRC); do echo "PPC $$s"; "$(PPC_GCC)" $(PPC_FLAGS) -c $$s -o $(BUILD)/ppc/$$(basename $$s .c).o || exit 1; done
+	@echo "PPC trace/l9963e_trace_rec.c"; "$(PPC_GCC)" $(PPC_FLAGS) -Itrace -c trace/l9963e_trace_rec.c -o $(BUILD)/ppc/l9963e_trace_rec.o
 	@echo "PPC cpp/l9963e.hpp"; "$(PPC_GXX)" $(PPC_CXXFLAGS) -x c++ -fsyntax-only cpp/l9963e.hpp
 	@echo "CROSS BUILD OK"
 

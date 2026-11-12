@@ -9,10 +9,11 @@ on hardware.** Status per function: [test-matrix.md](test-matrix.md).
 | Type | Where | Tool | Runs |
 |---|---|---|---|
 | Unit tests | `test/unit/` | Unity (C99) | every push, host and target |
-| Simulator scenarios | `test/sim/` | Unity + `sim/` chain model | every push (from M2) |
+| Simulator scenarios | `test/sim/` | Unity + `sim/` chain model | every push |
+| C++ wrapper | `test/cpp/` | Unity from C++11 (`-fno-exceptions -fno-rtti`) | every push |
 | Reference model | `test/py/` | pytest + Hypothesis via cffi | every push |
 | Fuzzing | `test/fuzz/` | libFuzzer (CI) / standalone driver (any compiler) | short every push, long nightly |
-| Trace replay | `test/traces/` | recorded port traffic replayed on host | every push (from M2) |
+| Trace record & replay | `trace/`, `test/sim/test_trace.c`, `test/traces/` | recorder port (target) + replay port (host) | every push |
 | Static analysis | – | cppcheck MISRA C:2012 addon | every push |
 | Mutation testing | – | Mull | nightly |
 | Big-endian build | – | PowerPC VLE GCC 4.9.4 (`make cross`) | developer PC |
