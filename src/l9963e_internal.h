@@ -1,0 +1,60 @@
+/**
+ * @file l9963e_internal.h
+ * @brief Helpers shared by the library modules. Not part of the public API.
+ */
+#ifndef L9963E_INTERNAL_H
+#define L9963E_INTERNAL_H
+
+#include "l9963e/l9963e.h"
+#include "l9963e/l9963e_regs.h"
+#include "l9963e/l9963e_regs_meta.h"
+
+/* transaction op flags */
+#define L9963E_OPF_WRITE (0x01u)    /* write command */
+#define L9963E_OPF_IGNORE (0x02u)   /* answer is not evaluated (wake-up frames) */
+#define L9963E_OPF_NOVERIFY (0x04u) /* write: echo payload is not compared */
+
+/* bit of device n in a device mask */
+#define L9963E_DEVBIT(n) (1uL << ((uint32_t)(n) - 1u))
+
+/** Elapsed microseconds since @p t0 (wrap-around safe). */
+static inline uint32_t l9963e_elapsed_us(const l9963e_t *h, uint32_t t0)
+{
+    return h->port->time_us(h->port->ctx) - t0;
+}
+
+/** Wait until @p gap_us have passed since @p t0. */
+void l9963e_wait_since(l9963e_t *h, uint32_t t0, uint32_t gap_us);
+
+/** Plain delay. */
+void l9963e_delay(l9963e_t *h, uint32_t us);
+
+/** Record an error (last_error) and return @p st for convenient `return l9963e_fail(...)`. */
+l9963e_status_t l9963e_fail(l9963e_t *h, l9963e_status_t st, uint8_t dev, uint8_t addr);
+
+/** Optional diagnostic output. */
+void l9963e_log(const l9963e_t *h, l9963e_log_level_t lvl, const char *msg);
+
+/** Drive a pin if the port supports it. */
+void l9963e_pin(l9963e_t *h, l9963e_pin_t pin, bool level);
+
+/** Bits of @p addr that must read back as written (RW minus command-like RW fields). */
+uint32_t l9963e_verify_mask(uint8_t addr);
+
+/** Store a successfully written value in the shadow copy (dev 0 = all devices). */
+void l9963e_shadow_store(l9963e_t *h, uint8_t dev, uint8_t addr, uint32_t value);
+
+/** Queue an op with explicit flags. */
+void l9963e_txn_add(l9963e_txn_t *t, uint8_t dev, uint8_t addr, uint32_t data, uint32_t *out, uint8_t flags);
+
+/** Lock / unlock the port around a multi-step sequence. */
+void l9963e_lock(l9963e_t *h);
+void l9963e_unlock(l9963e_t *h);
+
+/** Run a transaction while the port lock is already held. */
+l9963e_status_t l9963e_txn_run_locked(l9963e_txn_t *t);
+
+/** Valid device number for a register operation (1..n_devices, or 0 if @p allow_bcast). */
+bool l9963e_dev_ok(const l9963e_t *h, uint8_t dev, bool allow_bcast);
+
+#endif /* L9963E_INTERNAL_H */

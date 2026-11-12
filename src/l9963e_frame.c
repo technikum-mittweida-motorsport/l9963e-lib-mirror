@@ -116,6 +116,12 @@ void l9963e_frame_cmd_burst(uint8_t out[L9963E_FRAME_LEN], uint8_t dev, uint8_t 
     encode_cmd(out, false, dev, cmd, 0u);
 }
 
+void l9963e_frame_set_gsw(uint8_t frame[L9963E_FRAME_LEN], uint8_t gsw)
+{
+    frame[1] = (uint8_t)((frame[1] & 0xFCu) | (gsw & 0x3u));
+    frame[4] = (uint8_t)((frame[4] & 0xC0u) | l9963e_crc6(frame));
+}
+
 void l9963e_frame_dummy(uint8_t out[L9963E_FRAME_LEN])
 {
     uint8_t i;

@@ -86,6 +86,14 @@ void l9963e_frame_cmd_write(uint8_t out[L9963E_FRAME_LEN], uint8_t dev, uint8_t 
 /** Build a burst command (0x78, 0x7A, 0x7B) for device @p dev. */
 void l9963e_frame_cmd_burst(uint8_t out[L9963E_FRAME_LEN], uint8_t dev, uint8_t cmd);
 
+/**
+ * @brief Set the GSW field of a command frame and recompute its CRC.
+ *
+ * Used for the rolling counter (DS §4.11.24): the MCU toggles GSW bit 24 in
+ * every command and the device mirrors it in the answer.
+ */
+void l9963e_frame_set_gsw(uint8_t frame[L9963E_FRAME_LEN], uint8_t gsw);
+
 /** The all-zero dummy frame clocked while downloading a burst answer (DS §4.2.4.2). */
 void l9963e_frame_dummy(uint8_t out[L9963E_FRAME_LEN]);
 
