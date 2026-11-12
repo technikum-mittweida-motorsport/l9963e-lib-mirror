@@ -244,6 +244,27 @@ static void test_sleep_and_wake_again(void)
     check_addressed(3, L9963E_ISO_FAST);
 }
 
+static void test_go_to_sleep_single_device(void)
+{
+    uint32_t timeouts_before;
+    fx_setup(3, L9963E_PHY_L9963T, true, false);
+    fx_init();
+    start_ok();
+    timeouts_before = l9963e_get_stats(&g_h)->timeout;
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_go_to_sleep(&g_h, 3u));
+    TEST_ASSERT_TRUE(g_sim.dev[2].state == L9963E_SIM_SLEEP);
+    TEST_ASSERT_TRUE(g_sim.dev[0].state != L9963E_SIM_SLEEP);
+    TEST_ASSERT_TRUE(g_sim.dev[1].state != L9963E_SIM_SLEEP);
+    TEST_ASSERT_EQUAL(L9963E_CHAIN_OFF, l9963e_chain_state(&g_h));
+    TEST_ASSERT_EQUAL_UINT32(timeouts_before, l9963e_get_stats(&g_h)->timeout);
+    TEST_ASSERT_EQUAL(L9963E_ERR_PARAM, l9963e_go_to_sleep(&g_h, 4u));
+    /* dev 0 = whole chain */
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_go_to_sleep(&g_h, 0u));
+    TEST_ASSERT_TRUE(g_sim.dev[0].state == L9963E_SIM_SLEEP);
+    start_ok();
+    check_addressed(3, L9963E_ISO_SLOW);
+}
+
 static void test_soft_reset_single_and_all(void)
 {
     fx_setup(3, L9963E_PHY_L9963T, true, false);
@@ -299,6 +320,7 @@ int main(void)
     RUN_TEST(test_runtime_speed_switch_both_directions);
     RUN_TEST(test_speed_switch_refused_when_locked);
     RUN_TEST(test_sleep_and_wake_again);
+    RUN_TEST(test_go_to_sleep_single_device);
     RUN_TEST(test_soft_reset_single_and_all);
     RUN_TEST(test_fsm_status_and_comm_timeout_setter);
     RUN_TEST(test_poll_before_start_and_after_ready);

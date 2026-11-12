@@ -533,6 +533,28 @@ l9963e_status_t l9963e_chain_sleep(l9963e_t *h)
     return st;
 }
 
+l9963e_status_t l9963e_go_to_sleep(l9963e_t *h, uint8_t dev)
+{
+    l9963e_txn_t t;
+    l9963e_status_t st;
+
+    if ((h == NULL) || !l9963e_dev_ok(h, dev, true)) {
+        return L9963E_ERR_PARAM;
+    }
+    if (dev == L9963E_DEV_BROADCAST) {
+        return l9963e_chain_sleep(h);
+    }
+    l9963e_txn_begin(h, &t);
+    /* the device may already sleep when its answer is due: do not evaluate it */
+    l9963e_txn_add(&t, dev, L9963E_REG_FSM, L9963E_FIELD_VAL(L9963E_FSM_GO2SLP, 2u), NULL,
+                   L9963E_OPF_WRITE | L9963E_OPF_IGNORE);
+    st = l9963e_txn_run(&t);
+    /* a sleeping unit interrupts the chain for every device above it */
+    h->chain_state = L9963E_CHAIN_OFF;
+    l9963e_shadow_invalidate(h);
+    return st;
+}
+
 /* ---- start-up state machine ------------------------------------------------- */
 
 l9963e_status_t l9963e_chain_start(l9963e_t *h)

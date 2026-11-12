@@ -108,6 +108,16 @@ l9963e_status_t l9963e_set_comm_timeout(l9963e_t *h, l9963e_comm_timeout_t timeo
 l9963e_status_t l9963e_chain_sleep(l9963e_t *h);
 
 /**
+ * @brief Send ONE device to sleep (GO2SLP to @p dev; 0 = all, same as l9963e_chain_sleep()).
+ *
+ * Note: a sleeping unit no longer forwards frames, so devices above it become
+ * unreachable, and the next frame through it wakes it again. To put the whole
+ * chain to sleep use l9963e_chain_sleep() (one broadcast) instead of a loop.
+ * The chain state is set to OFF; a new l9963e_chain_start() is needed afterwards.
+ */
+l9963e_status_t l9963e_go_to_sleep(l9963e_t *h, uint8_t dev);
+
+/**
  * @brief Soft reset (SW_RST). @p dev 0 = all devices.
  * Clears every register except CommTimeout, including the chip ID.
  * @param go_to_sleep also send GO2SLP in the same frame (recommended by DS §4.1.2)
