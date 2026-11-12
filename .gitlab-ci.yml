@@ -1,0 +1,81 @@
+# l9963e-lib CI
+# Every push: generated files fresh, strict build + unit tests (ASan/UBSan), Python model tests,
+#             short fuzzing, MISRA check, coverage report.
+# Scheduled (nightly) pipeline: long libFuzzer run and mutation testing.
+# The big-endian PowerPC build (`make cross`) needs the ST toolchain and runs on a developer PC.
+
+image: ubuntu:24.04
+
+variables:
+  DEBIAN_FRONTEND: noninteractive
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+stages: [check, test, analyse, nightly]
+
+.deps: &deps
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends make gcc clang python3 python3-venv cppcheck git ca-certificates > /dev/null
+    - python3 -m venv .venv
+    - .venv/bin/pip install -q pypdf pyyaml pytest hypothesis cffi jinja2 gcovr
+
+generated-files:
+  <<: *deps
+  stage: check
+  script:
+    - make gen-check
+
+unit-tests:
+  <<: *deps
+  stage: test
+  script:
+    - make all SANITIZE=1
+
+python-model:
+  <<: *deps
+  stage: test
+  script:
+    - make py
+
+fuzz-short:
+  <<: *deps
+  stage: test
+  script:
+    - make fuzz SANITIZE=1 FUZZ_RUNS=2000000
+    - make fuzz-libfuzzer FUZZ_TIME=60
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
+
+misra:
+  <<: *deps
+  stage: analyse
+  script:
+    - make misra
+
+coverage:
+  <<: *deps
+  stage: analyse
+  script:
+    - make coverage
+  coverage: '/^TOTAL.*\s+(\d+)%$/'
+
+fuzz-long:
+  <<: *deps
+  stage: nightly
+  script:
+    - make fuzz-libfuzzer FUZZ_TIME=3600
+  artifacts:
+    when: on_failure
+    paths: [test/fuzz/corpus/]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+mutation:
+  <<: *deps
+  stage: nightly
+  script:
+    - apt-get install -y -qq curl > /dev/null
+    - tools/mutation/run_mull.sh
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  allow_failure: true

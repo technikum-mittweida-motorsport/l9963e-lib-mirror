@@ -1,0 +1,13 @@
+build/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+*.gcda
+*.gcno
+*.gcov
+test/fuzz/corpus/*/crash-*
+test/fuzz/corpus/*/leak-*
+test/fuzz/corpus/*/timeout-*
+docs/html/

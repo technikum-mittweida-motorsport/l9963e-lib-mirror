@@ -1,0 +1,150 @@
+# l9963e-lib - build and test entry point
+#
+#   make            build the library with strict flags and run all unit tests (host)
+#   make lib        build build/libl9963e.a only
+#   make test       run all Unity unit tests
+#   make py         run the Python reference-model tests (pytest + Hypothesis)
+#   make gen        regenerate register header/docs and golden vectors
+#   make gen-check  fail if generated files are stale (CI)
+#   make cross      compile the core with the PowerPC VLE GCC 4.9.4 (big endian) - set PPC_GCC
+#   make coverage   unit tests with gcov line coverage report
+#   make misra      cppcheck with the MISRA C:2012 addon
+#   make ci         everything a CI pipeline runs on every push
+#   make clean
+#
+# Works with GNU make on Linux and with mingw32-make from a POSIX shell (Git Bash) on Windows.
+
+ifeq ($(origin CC),default)
+  CC := gcc
+endif
+BUILD   ?= build
+SANITIZE ?= auto
+
+ifeq ($(OS),Windows_NT)
+  EXE := .exe
+  PYTHON ?= $(if $(wildcard .venv/Scripts/python.exe),.venv/Scripts/python.exe,python)
+  ifeq ($(SANITIZE),auto)
+    SANITIZE := 0
+  endif
+else
+  EXE :=
+  PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+  ifeq ($(SANITIZE),auto)
+    SANITIZE := 1
+  endif
+endif
+
+INC      := -Iinclude
+SRC      := $(wildcard src/*.c)
+OBJ      := $(patsubst src/%.c,$(BUILD)/obj/%.o,$(SRC))
+
+# Strict flags for the library itself (C99, no extensions, warnings are errors)
+WARN     := -Wall -Wextra -Werror -pedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes \
+            -Wmissing-prototypes -Wcast-qual -Wundef -Wdouble-promotion -Wswitch-default
+CSTD     := -std=c99
+OPT      ?= -O2 -g
+SAN_ON    := -fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+SAN_FLAGS := $(if $(filter 1,$(SANITIZE)),$(SAN_ON))
+COV_FLAGS :=
+CFLAGS_LIB := $(CSTD) $(WARN) $(OPT) $(INC) $(SAN_FLAGS) $(COV_FLAGS) $(EXTRA_CFLAGS)
+
+# Tests: same language level, slightly relaxed (Unity macros trigger -Wconversion)
+UNITY_DIR  := test/vendor/unity
+CFLAGS_TEST := $(CSTD) -Wall -Wextra -Werror $(OPT) $(INC) -I$(UNITY_DIR) -Itest/unit -DUNITY_INCLUDE_DOUBLE \
+               $(SAN_FLAGS) $(COV_FLAGS) $(EXTRA_CFLAGS)
+TESTS      := $(patsubst test/unit/%.c,%,$(wildcard test/unit/test_*.c))
+TEST_BINS  := $(patsubst %,$(BUILD)/test/%$(EXE),$(TESTS))
+
+.PHONY: all lib shared test py gen gen-check cross coverage misra fuzz fuzz-libfuzzer ci clean
+
+all: lib test
+
+lib: $(BUILD)/libl9963e.a
+
+$(BUILD)/obj/%.o: src/%.c $(wildcard include/l9963e/*.h)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_LIB) -c $< -o $@
+
+$(BUILD)/libl9963e.a: $(OBJ)
+	@mkdir -p $(dir $@)
+	$(AR) rcs $@ $^
+
+$(BUILD)/unity.o: $(UNITY_DIR)/unity.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CSTD) $(OPT) -I$(UNITY_DIR) -DUNITY_INCLUDE_DOUBLE $(SAN_FLAGS) -c $< -o $@
+
+$(BUILD)/test/%$(EXE): test/unit/%.c $(BUILD)/libl9963e.a $(BUILD)/unity.o $(wildcard test/unit/*.h)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_TEST) $< $(BUILD)/unity.o $(BUILD)/libl9963e.a -o $@
+
+test: $(TEST_BINS)
+	@fail=0; for t in $(TEST_BINS); do echo "== $$t"; ./$$t || fail=1; done; \
+	 if [ $$fail -ne 0 ]; then echo "UNIT TESTS FAILED"; exit 1; else echo "ALL UNIT TESTS PASSED"; fi
+
+ifeq ($(OS),Windows_NT)
+  SHARED := $(BUILD)/l9963e.dll
+else
+  SHARED := $(BUILD)/libl9963e.so
+endif
+
+shared: $(SHARED)
+
+$(SHARED): $(SRC) $(wildcard include/l9963e/*.h)
+	@mkdir -p $(dir $@)
+	$(CC) $(CSTD) $(WARN) -O2 -fPIC -shared $(INC) $(SRC) -o $@
+
+py: $(SHARED)
+	$(PYTHON) -m pytest -q test/py
+
+gen:
+	$(PYTHON) tools/regsgen/gen.py
+	$(PYTHON) test/py/gen_golden.py
+
+gen-check:
+	$(PYTHON) tools/regsgen/gen.py --check
+	$(PYTHON) test/py/gen_golden.py --check
+
+# ---- big-endian cross compile check (PowerPC e200z4 VLE, the AMS target compiler) ----
+PPC_GCC ?= ppc-freevle-eabi-gcc
+PPC_FLAGS := -mcpu=e200z4 -mvle -meabi -msdata=none -std=c99 -Wall -Wextra -Werror -pedantic -Wconversion -O2 $(INC)
+cross:
+	@mkdir -p $(BUILD)/ppc
+	@for s in $(SRC); do echo "PPC $$s"; "$(PPC_GCC)" $(PPC_FLAGS) -c $$s -o $(BUILD)/ppc/$$(basename $$s .c).o || exit 1; done
+	@echo "CROSS BUILD OK"
+
+coverage:
+	$(MAKE) clean
+	$(MAKE) test COV_FLAGS=--coverage OPT="-O0 -g" BUILD=$(BUILD)
+	@mkdir -p $(BUILD)/cov
+	@if command -v gcovr >/dev/null 2>&1; then gcovr -r . --filter src/ --txt; \
+	 else $(PYTHON) -m gcovr -r . --filter src/ --txt 2>/dev/null || (cd $(BUILD)/obj && gcov -n *.gcda | grep -A1 "File '.*src"); fi
+
+# ---- fuzzing ----
+FUZZ_RUNS ?= 200000
+FUZZERS := $(patsubst test/fuzz/%.c,%,$(wildcard test/fuzz/fuzz_*.c))
+fuzz:
+	@mkdir -p $(BUILD)/fuzz
+	@for f in $(FUZZERS); do \
+	  $(CC) $(CSTD) -O1 -g $(INC) $(SAN_FLAGS) -DL9963E_FUZZ_STANDALONE test/fuzz/$$f.c $(SRC) -o $(BUILD)/fuzz/$$f$(EXE) || exit 1; \
+	  ./$(BUILD)/fuzz/$$f$(EXE) -runs=$(FUZZ_RUNS) $$(ls test/fuzz/corpus/$$f/* 2>/dev/null) || exit 1; done
+
+# libFuzzer variant (clang, Linux CI): make fuzz-libfuzzer FUZZ_TIME=600
+FUZZ_TIME ?= 60
+fuzz-libfuzzer:
+	@mkdir -p $(BUILD)/libfuzzer
+	@for f in $(FUZZERS); do \
+	  clang -std=c99 -g -O1 $(INC) -fsanitize=fuzzer,address,undefined test/fuzz/$$f.c $(SRC) -o $(BUILD)/libfuzzer/$$f || exit 1; \
+	  mkdir -p test/fuzz/corpus/$$f; \
+	  ./$(BUILD)/libfuzzer/$$f -max_total_time=$(FUZZ_TIME) test/fuzz/corpus/$$f || exit 1; done
+
+# MISRA C:2012 via the cppcheck addon. Rule texts are licensed by MISRA and not shipped; the
+# check reports rule numbers. Accepted deviations: tools/misra/deviations.md + suppressions.txt.
+CPPCHECK ?= cppcheck
+misra:
+	$(CPPCHECK) --std=c99 --enable=warning,style,performance,portability --addon=misra --inline-suppr \
+	  --suppressions-list=tools/misra/suppressions.txt --error-exitcode=1 -Iinclude src
+
+ci: gen-check all py misra
+
+clean:
+	rm -rf $(BUILD)

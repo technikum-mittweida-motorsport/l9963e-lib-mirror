@@ -1,0 +1,27 @@
+/**
+ * @file l9963e_user_cfg.h.template
+ * @brief Template for the compile-time options of the L9963E library.
+ *
+ * Copy to your project (e.g. as l9963e_user_cfg.h), adapt, and compile the
+ * library with  -DL9963E_USER_CFG_FILE=\"l9963e_user_cfg.h\"
+ * Every option is optional; see include/l9963e/l9963e_cfg.h for defaults.
+ */
+#ifndef L9963E_USER_CFG_H
+#define L9963E_USER_CFG_H
+
+/* Number of devices the handle can hold (1..31). Smaller = less RAM. */
+/* #define L9963E_MAX_DEVICES (10u) */
+
+/* Maximum number of commands in one transaction. */
+/* #define L9963E_TXN_MAX_OPS (32u) */
+
+/* Register names/metadata in flash (dumps, read-only write protection). */
+/* #define L9963E_ENABLE_REG_META (1) */
+
+/* Allow NVM erase/program. Leave 0 unless you really re-trim devices. */
+/* #define L9963E_ENABLE_NVM_WRITE (0) */
+
+/* Hook for programming errors, e.g. #define L9963E_ASSERT(c) do { if (!(c)) { my_panic(); } } while (0) */
+/* #define L9963E_ASSERT(cond) ((void)0) */
+
+#endif /* L9963E_USER_CFG_H */

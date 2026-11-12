@@ -1,0 +1,1 @@
+misra-c2012-20.10:include/l9963e/l9963e_types.h
