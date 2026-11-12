@@ -91,7 +91,9 @@ l9963e_status_t l9963e_reg_update(l9963e_t *h, uint8_t dev, uint8_t addr, uint32
     uint32_t first_base = 0u;
     bool all_equal = true;
     l9963e_status_t st;
-    const uint32_t keep = l9963e_reg_access[addr].rw_msk & ~mask; /* WO/RO bits never carried over */
+    /* bits carried over from the current value: configuration only - never
+     * write-only commands nor command-like RW fields such as bal_start/bal_stop */
+    const uint32_t keep = l9963e_verify_mask(addr) & ~mask;
 
     if ((h == NULL) || !addr_ok(addr) || !l9963e_dev_ok(h, dev, true)) {
         return L9963E_ERR_PARAM;
