@@ -2,6 +2,103 @@
 #include "l9963e/l9963e_regs_meta.h"
 #include "l9963e/l9963e_regs.h"
 
+/* access masks per address, always compiled (used by the register layer) */
+const l9963e_reg_access_t l9963e_reg_access[L9963E_REG_ADDR_MAX + 1u] = {
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x00: no register */
+    { 0x3FF7FuL, 0x00000uL, 0x00000uL }, /* 0x01 DEV_GEN_CFG */
+    { 0x3FFFFuL, 0x00000uL, 0x00000uL }, /* 0x02 fastch_baluv */
+    { 0x3C000uL, 0x00000uL, 0x00000uL }, /* 0x03 Bal_1 */
+    { 0x3FF7FuL, 0x00000uL, 0x00000uL }, /* 0x04 Bal_2 */
+    { 0x1FF7FuL, 0x00000uL, 0x00000uL }, /* 0x05 Bal_3 */
+    { 0x27F7FuL, 0x00000uL, 0x00000uL }, /* 0x06 Bal_4 */
+    { 0x37F7FuL, 0x00000uL, 0x00000uL }, /* 0x07 Bal_5 */
+    { 0x07F7FuL, 0x00000uL, 0x00000uL }, /* 0x08 Bal_6 */
+    { 0x07F7FuL, 0x00000uL, 0x00000uL }, /* 0x09 Bal_7 */
+    { 0x07F7FuL, 0x00000uL, 0x00000uL }, /* 0x0A Bal_8 */
+    { 0x0FFFFuL, 0x00000uL, 0x00000uL }, /* 0x0B VCELL_THRESH_UV_OV */
+    { 0x0FFFFuL, 0x00000uL, 0x00000uL }, /* 0x0C VBATT_SUM_TH */
+    { 0x22E0FuL, 0x081F0uL, 0x14000uL }, /* 0x0D ADCV_CONV */
+    { 0x3FFFEuL, 0x00000uL, 0x00000uL }, /* 0x0E NCYCLE_PROG_1 */
+    { 0x3FDFFuL, 0x00000uL, 0x00000uL }, /* 0x0F NCYCLE_PROG_2 */
+    { 0x0FFFFuL, 0x00000uL, 0x00000uL }, /* 0x10 BalCell14_7act */
+    { 0x0FFF0uL, 0x00000uL, 0x00000uL }, /* 0x11 BalCell6_1act */
+    { 0x00000uL, 0x0F000uL, 0x00000uL }, /* 0x12 FSM */
+    { 0x3F800uL, 0x00000uL, 0x00000uL }, /* 0x13 GPOxOn_and_GPI93 */
+    { 0x3FFF8uL, 0x00000uL, 0x00000uL }, /* 0x14 GPIO9_3_CONF */
+    { 0x3FFFFuL, 0x00000uL, 0x00000uL }, /* 0x15 GPIO3_THR */
+    { 0x3FFFFuL, 0x00000uL, 0x00000uL }, /* 0x16 GPIO4_THR */
+    { 0x3FFFFuL, 0x00000uL, 0x00000uL }, /* 0x17 GPIO5_THR */
+    { 0x3FFFFuL, 0x00000uL, 0x00000uL }, /* 0x18 GPIO6_THR */
+    { 0x3FFFFuL, 0x00000uL, 0x00000uL }, /* 0x19 GPIO7_THR */
+    { 0x3FFFFuL, 0x00000uL, 0x00000uL }, /* 0x1A GPIO8_THR */
+    { 0x3FFFFuL, 0x00000uL, 0x00000uL }, /* 0x1B GPIO9_THR */
+    { 0x03FFFuL, 0x00000uL, 0x00000uL }, /* 0x1C VCELLS_EN */
+    { 0x03FFFuL, 0x00000uL, 0x00000uL }, /* 0x1D Faultmask */
+    { 0x0AA7FuL, 0x00000uL, 0x00400uL }, /* 0x1E Faultmask2 */
+    { 0x3FFFFuL, 0x00000uL, 0x00000uL }, /* 0x1F CSA_THRESH_NORM */
+    { 0x3FC7FuL, 0x00000uL, 0x00300uL }, /* 0x20 CSA_GPIO_MSK */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x21 Vcell1 */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x22 Vcell2 */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x23 Vcell3 */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x24 Vcell4 */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x25 Vcell5 */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x26 Vcell6 */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x27 Vcell7 */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x28 Vcell8 */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x29 Vcell9 */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x2A Vcell10 */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x2B Vcell11 */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x2C Vcell12 */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x2D Vcell13 */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x2E Vcell14 */
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x2F Ibattery_synch */
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x30 Ibattery_calib */
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x31 CoulCntrTime */
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x32 CoulCntr_msb */
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x33 CoulCntr_lsb */
+    { 0x20000uL, 0x00000uL, 0x10000uL }, /* 0x34 GPIO3_MEAS */
+    { 0x20000uL, 0x00000uL, 0x10000uL }, /* 0x35 GPIO4_MEAS */
+    { 0x20000uL, 0x00000uL, 0x10000uL }, /* 0x36 GPIO5_MEAS */
+    { 0x20000uL, 0x00000uL, 0x10000uL }, /* 0x37 GPIO6_MEAS */
+    { 0x20000uL, 0x00000uL, 0x10000uL }, /* 0x38 GPIO7_MEAS */
+    { 0x20000uL, 0x00000uL, 0x10000uL }, /* 0x39 GPIO8_MEAS */
+    { 0x20000uL, 0x00000uL, 0x10000uL }, /* 0x3A GPIO9_MEAS */
+    { 0x00000uL, 0x00000uL, 0x00100uL }, /* 0x3B TempChip */
+    { 0x00000uL, 0x00000uL, 0x03FF1uL }, /* 0x3C Faults1 */
+    { 0x00000uL, 0x00000uL, 0x005EFuL }, /* 0x3D Faults2 */
+    { 0x00000uL, 0x00000uL, 0x0FFFCuL }, /* 0x3E BAL_OPEN */
+    { 0x00000uL, 0x00000uL, 0x0FFFCuL }, /* 0x3F BAL_SHORT */
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x40 VSUMBATT */
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x41 VBATTDIV */
+    { 0x00000uL, 0x00000uL, 0x37FFFuL }, /* 0x42 CELL_OPEN */
+    { 0x00000uL, 0x00000uL, 0x1FFFFuL }, /* 0x43 VCELL_UV */
+    { 0x00000uL, 0x00000uL, 0x1FFFFuL }, /* 0x44 VCELL_OV */
+    { 0x00000uL, 0x00000uL, 0x03FFFuL }, /* 0x45 VGPIO_OT_UT */
+    { 0x00000uL, 0x00000uL, 0x03FFFuL }, /* 0x46 VCELL_BAL_UV */
+    { 0x00000uL, 0x00000uL, 0x03FFFuL }, /* 0x47 GPIO_fastchg_OT */
+    { 0x00000uL, 0x00000uL, 0x07FFFuL }, /* 0x48 MUX_BIST_FAIL */
+    { 0x00000uL, 0x00000uL, 0x3FFFFuL }, /* 0x49 BIST_COMP */
+    { 0x00000uL, 0x00000uL, 0x03FFFuL }, /* 0x4A OPEN_BIST_FAIL */
+    { 0x00000uL, 0x00000uL, 0x3F8FFuL }, /* 0x4B GPIO_BIST_FAIL */
+    { 0x00000uL, 0x00000uL, 0x10000uL }, /* 0x4C VTREF */
+    { 0x0FFFFuL, 0x00000uL, 0x00000uL }, /* 0x4D NVM_WR_1 */
+    { 0x0FFFFuL, 0x00000uL, 0x00000uL }, /* 0x4E NVM_WR_2 */
+    { 0x0FFFFuL, 0x00000uL, 0x00000uL }, /* 0x4F NVM_WR_3 */
+    { 0x0FFFFuL, 0x00000uL, 0x00000uL }, /* 0x50 NVM_WR_4 */
+    { 0x0FFFFuL, 0x00000uL, 0x00000uL }, /* 0x51 NVM_WR_5 */
+    { 0x0FFFFuL, 0x00000uL, 0x00000uL }, /* 0x52 NVM_WR_6 */
+    { 0x0FFFFuL, 0x00000uL, 0x00000uL }, /* 0x53 NVM_WR_7 */
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x54 NVM_RD_1 */
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x55 NVM_RD_2 */
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x56 NVM_RD_3 */
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x57 NVM_RD_4 */
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x58 NVM_RD_5 */
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x59 NVM_RD_6 */
+    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x5A NVM_RD_7 */
+    { 0x00700uL, 0x00000uL, 0x00000uL }, /* 0x5B NVM_CMD_CNTR */
+    { 0x00000uL, 0x3FFFFuL, 0x00000uL }, /* 0x5C NVM_UNLCK_PRG */
+};
+
 #if L9963E_ENABLE_REG_META
 
 static const l9963e_field_meta_t s_fields_dev_gen_cfg[] = {
@@ -627,98 +724,98 @@ static const l9963e_field_meta_t s_fields_nvm_unlck_prg[] = {
 };
 
 const l9963e_reg_meta_t l9963e_reg_meta[L9963E_REG_COUNT] = {
-    { "DEV_GEN_CFG", L9963E_REG_DEV_GEN_CFG, L9963E_DEV_GEN_CFG_RESET, L9963E_DEV_GEN_CFG_WRITABLE_MSK, L9963E_DEV_GEN_CFG_RLR_MSK, 0x00000uL, s_fields_dev_gen_cfg, (uint8_t)(sizeof(s_fields_dev_gen_cfg) / sizeof(s_fields_dev_gen_cfg[0])), 102u },
-    { "fastch_baluv", L9963E_REG_FASTCH_BALUV, L9963E_FASTCH_BALUV_RESET, L9963E_FASTCH_BALUV_WRITABLE_MSK, L9963E_FASTCH_BALUV_RLR_MSK, 0x00000uL, s_fields_fastch_baluv, (uint8_t)(sizeof(s_fields_fastch_baluv) / sizeof(s_fields_fastch_baluv[0])), 103u },
-    { "Bal_1", L9963E_REG_BAL_1, L9963E_BAL_1_RESET, L9963E_BAL_1_WRITABLE_MSK, L9963E_BAL_1_RLR_MSK, 0x00000uL, s_fields_bal_1, (uint8_t)(sizeof(s_fields_bal_1) / sizeof(s_fields_bal_1[0])), 103u },
-    { "Bal_2", L9963E_REG_BAL_2, L9963E_BAL_2_RESET, L9963E_BAL_2_WRITABLE_MSK, L9963E_BAL_2_RLR_MSK, 0x00000uL, s_fields_bal_2, (uint8_t)(sizeof(s_fields_bal_2) / sizeof(s_fields_bal_2[0])), 103u },
-    { "Bal_3", L9963E_REG_BAL_3, L9963E_BAL_3_RESET, L9963E_BAL_3_WRITABLE_MSK, L9963E_BAL_3_RLR_MSK, 0x00000uL, s_fields_bal_3, (uint8_t)(sizeof(s_fields_bal_3) / sizeof(s_fields_bal_3[0])), 103u },
-    { "Bal_4", L9963E_REG_BAL_4, L9963E_BAL_4_RESET, L9963E_BAL_4_WRITABLE_MSK, L9963E_BAL_4_RLR_MSK, 0x00000uL, s_fields_bal_4, (uint8_t)(sizeof(s_fields_bal_4) / sizeof(s_fields_bal_4[0])), 104u },
-    { "Bal_5", L9963E_REG_BAL_5, L9963E_BAL_5_RESET, L9963E_BAL_5_WRITABLE_MSK, L9963E_BAL_5_RLR_MSK, 0x00000uL, s_fields_bal_5, (uint8_t)(sizeof(s_fields_bal_5) / sizeof(s_fields_bal_5[0])), 104u },
-    { "Bal_6", L9963E_REG_BAL_6, L9963E_BAL_6_RESET, L9963E_BAL_6_WRITABLE_MSK, L9963E_BAL_6_RLR_MSK, 0x00000uL, s_fields_bal_6, (uint8_t)(sizeof(s_fields_bal_6) / sizeof(s_fields_bal_6[0])), 104u },
-    { "Bal_7", L9963E_REG_BAL_7, L9963E_BAL_7_RESET, L9963E_BAL_7_WRITABLE_MSK, L9963E_BAL_7_RLR_MSK, 0x00000uL, s_fields_bal_7, (uint8_t)(sizeof(s_fields_bal_7) / sizeof(s_fields_bal_7[0])), 104u },
-    { "Bal_8", L9963E_REG_BAL_8, L9963E_BAL_8_RESET, L9963E_BAL_8_WRITABLE_MSK, L9963E_BAL_8_RLR_MSK, 0x00000uL, s_fields_bal_8, (uint8_t)(sizeof(s_fields_bal_8) / sizeof(s_fields_bal_8[0])), 105u },
-    { "VCELL_THRESH_UV_OV", L9963E_REG_VCELL_THRESH_UV_OV, L9963E_VCELL_THRESH_UV_OV_RESET, L9963E_VCELL_THRESH_UV_OV_WRITABLE_MSK, L9963E_VCELL_THRESH_UV_OV_RLR_MSK, 0x00000uL, s_fields_vcell_thresh_uv_ov, (uint8_t)(sizeof(s_fields_vcell_thresh_uv_ov) / sizeof(s_fields_vcell_thresh_uv_ov[0])), 105u },
-    { "VBATT_SUM_TH", L9963E_REG_VBATT_SUM_TH, L9963E_VBATT_SUM_TH_RESET, L9963E_VBATT_SUM_TH_WRITABLE_MSK, L9963E_VBATT_SUM_TH_RLR_MSK, 0x00000uL, s_fields_vbatt_sum_th, (uint8_t)(sizeof(s_fields_vbatt_sum_th) / sizeof(s_fields_vbatt_sum_th[0])), 105u },
-    { "ADCV_CONV", L9963E_REG_ADCV_CONV, L9963E_ADCV_CONV_RESET, L9963E_ADCV_CONV_WRITABLE_MSK, L9963E_ADCV_CONV_RLR_MSK, 0x00000uL, s_fields_adcv_conv, (uint8_t)(sizeof(s_fields_adcv_conv) / sizeof(s_fields_adcv_conv[0])), 105u },
-    { "NCYCLE_PROG_1", L9963E_REG_NCYCLE_PROG_1, L9963E_NCYCLE_PROG_1_RESET, L9963E_NCYCLE_PROG_1_WRITABLE_MSK, L9963E_NCYCLE_PROG_1_RLR_MSK, 0x00000uL, s_fields_ncycle_prog_1, (uint8_t)(sizeof(s_fields_ncycle_prog_1) / sizeof(s_fields_ncycle_prog_1[0])), 106u },
-    { "NCYCLE_PROG_2", L9963E_REG_NCYCLE_PROG_2, L9963E_NCYCLE_PROG_2_RESET, L9963E_NCYCLE_PROG_2_WRITABLE_MSK, L9963E_NCYCLE_PROG_2_RLR_MSK, 0x00000uL, s_fields_ncycle_prog_2, (uint8_t)(sizeof(s_fields_ncycle_prog_2) / sizeof(s_fields_ncycle_prog_2[0])), 107u },
-    { "BalCell14_7act", L9963E_REG_BALCELL14_7ACT, L9963E_BALCELL14_7ACT_RESET, L9963E_BALCELL14_7ACT_WRITABLE_MSK, L9963E_BALCELL14_7ACT_RLR_MSK, 0x00000uL, s_fields_balcell14_7act, (uint8_t)(sizeof(s_fields_balcell14_7act) / sizeof(s_fields_balcell14_7act[0])), 108u },
-    { "BalCell6_1act", L9963E_REG_BALCELL6_1ACT, L9963E_BALCELL6_1ACT_RESET, L9963E_BALCELL6_1ACT_WRITABLE_MSK, L9963E_BALCELL6_1ACT_RLR_MSK, 0x00000uL, s_fields_balcell6_1act, (uint8_t)(sizeof(s_fields_balcell6_1act) / sizeof(s_fields_balcell6_1act[0])), 108u },
-    { "FSM", L9963E_REG_FSM, L9963E_FSM_RESET, L9963E_FSM_WRITABLE_MSK, L9963E_FSM_RLR_MSK, 0x00000uL, s_fields_fsm, (uint8_t)(sizeof(s_fields_fsm) / sizeof(s_fields_fsm[0])), 108u },
-    { "GPOxOn_and_GPI93", L9963E_REG_GPOXON_AND_GPI93, L9963E_GPOXON_AND_GPI93_RESET, L9963E_GPOXON_AND_GPI93_WRITABLE_MSK, L9963E_GPOXON_AND_GPI93_RLR_MSK, 0x00000uL, s_fields_gpoxon_and_gpi93, (uint8_t)(sizeof(s_fields_gpoxon_and_gpi93) / sizeof(s_fields_gpoxon_and_gpi93[0])), 109u },
-    { "GPIO9_3_CONF", L9963E_REG_GPIO9_3_CONF, L9963E_GPIO9_3_CONF_RESET, L9963E_GPIO9_3_CONF_WRITABLE_MSK, L9963E_GPIO9_3_CONF_RLR_MSK, 0x00000uL, s_fields_gpio9_3_conf, (uint8_t)(sizeof(s_fields_gpio9_3_conf) / sizeof(s_fields_gpio9_3_conf[0])), 110u },
-    { "GPIO3_THR", L9963E_REG_GPIO3_THR, L9963E_GPIO3_THR_RESET, L9963E_GPIO3_THR_WRITABLE_MSK, L9963E_GPIO3_THR_RLR_MSK, 0x00000uL, s_fields_gpio3_thr, (uint8_t)(sizeof(s_fields_gpio3_thr) / sizeof(s_fields_gpio3_thr[0])), 110u },
-    { "GPIO4_THR", L9963E_REG_GPIO4_THR, L9963E_GPIO4_THR_RESET, L9963E_GPIO4_THR_WRITABLE_MSK, L9963E_GPIO4_THR_RLR_MSK, 0x00000uL, s_fields_gpio4_thr, (uint8_t)(sizeof(s_fields_gpio4_thr) / sizeof(s_fields_gpio4_thr[0])), 110u },
-    { "GPIO5_THR", L9963E_REG_GPIO5_THR, L9963E_GPIO5_THR_RESET, L9963E_GPIO5_THR_WRITABLE_MSK, L9963E_GPIO5_THR_RLR_MSK, 0x00000uL, s_fields_gpio5_thr, (uint8_t)(sizeof(s_fields_gpio5_thr) / sizeof(s_fields_gpio5_thr[0])), 110u },
-    { "GPIO6_THR", L9963E_REG_GPIO6_THR, L9963E_GPIO6_THR_RESET, L9963E_GPIO6_THR_WRITABLE_MSK, L9963E_GPIO6_THR_RLR_MSK, 0x00000uL, s_fields_gpio6_thr, (uint8_t)(sizeof(s_fields_gpio6_thr) / sizeof(s_fields_gpio6_thr[0])), 110u },
-    { "GPIO7_THR", L9963E_REG_GPIO7_THR, L9963E_GPIO7_THR_RESET, L9963E_GPIO7_THR_WRITABLE_MSK, L9963E_GPIO7_THR_RLR_MSK, 0x00000uL, s_fields_gpio7_thr, (uint8_t)(sizeof(s_fields_gpio7_thr) / sizeof(s_fields_gpio7_thr[0])), 111u },
-    { "GPIO8_THR", L9963E_REG_GPIO8_THR, L9963E_GPIO8_THR_RESET, L9963E_GPIO8_THR_WRITABLE_MSK, L9963E_GPIO8_THR_RLR_MSK, 0x00000uL, s_fields_gpio8_thr, (uint8_t)(sizeof(s_fields_gpio8_thr) / sizeof(s_fields_gpio8_thr[0])), 111u },
-    { "GPIO9_THR", L9963E_REG_GPIO9_THR, L9963E_GPIO9_THR_RESET, L9963E_GPIO9_THR_WRITABLE_MSK, L9963E_GPIO9_THR_RLR_MSK, 0x00000uL, s_fields_gpio9_thr, (uint8_t)(sizeof(s_fields_gpio9_thr) / sizeof(s_fields_gpio9_thr[0])), 111u },
-    { "VCELLS_EN", L9963E_REG_VCELLS_EN, L9963E_VCELLS_EN_RESET, L9963E_VCELLS_EN_WRITABLE_MSK, L9963E_VCELLS_EN_RLR_MSK, 0x00000uL, s_fields_vcells_en, (uint8_t)(sizeof(s_fields_vcells_en) / sizeof(s_fields_vcells_en[0])), 111u },
-    { "Faultmask", L9963E_REG_FAULTMASK, L9963E_FAULTMASK_RESET, L9963E_FAULTMASK_WRITABLE_MSK, L9963E_FAULTMASK_RLR_MSK, 0x00000uL, s_fields_faultmask, (uint8_t)(sizeof(s_fields_faultmask) / sizeof(s_fields_faultmask[0])), 112u },
-    { "Faultmask2", L9963E_REG_FAULTMASK2, L9963E_FAULTMASK2_RESET, L9963E_FAULTMASK2_WRITABLE_MSK, L9963E_FAULTMASK2_RLR_MSK, 0x00000uL, s_fields_faultmask2, (uint8_t)(sizeof(s_fields_faultmask2) / sizeof(s_fields_faultmask2[0])), 112u },
-    { "CSA_THRESH_NORM", L9963E_REG_CSA_THRESH_NORM, L9963E_CSA_THRESH_NORM_RESET, L9963E_CSA_THRESH_NORM_WRITABLE_MSK, L9963E_CSA_THRESH_NORM_RLR_MSK, 0x00000uL, s_fields_csa_thresh_norm, (uint8_t)(sizeof(s_fields_csa_thresh_norm) / sizeof(s_fields_csa_thresh_norm[0])), 113u },
-    { "CSA_GPIO_MSK", L9963E_REG_CSA_GPIO_MSK, L9963E_CSA_GPIO_MSK_RESET, L9963E_CSA_GPIO_MSK_WRITABLE_MSK, L9963E_CSA_GPIO_MSK_RLR_MSK, 0x00000uL, s_fields_csa_gpio_msk, (uint8_t)(sizeof(s_fields_csa_gpio_msk) / sizeof(s_fields_csa_gpio_msk[0])), 113u },
-    { "Vcell1", L9963E_REG_VCELL1, L9963E_VCELL1_RESET, L9963E_VCELL1_WRITABLE_MSK, L9963E_VCELL1_RLR_MSK, 0x00000uL, s_fields_vcell1, (uint8_t)(sizeof(s_fields_vcell1) / sizeof(s_fields_vcell1[0])), 114u },
-    { "Vcell2", L9963E_REG_VCELL2, L9963E_VCELL2_RESET, L9963E_VCELL2_WRITABLE_MSK, L9963E_VCELL2_RLR_MSK, 0x00000uL, s_fields_vcell2, (uint8_t)(sizeof(s_fields_vcell2) / sizeof(s_fields_vcell2[0])), 114u },
-    { "Vcell3", L9963E_REG_VCELL3, L9963E_VCELL3_RESET, L9963E_VCELL3_WRITABLE_MSK, L9963E_VCELL3_RLR_MSK, 0x00000uL, s_fields_vcell3, (uint8_t)(sizeof(s_fields_vcell3) / sizeof(s_fields_vcell3[0])), 114u },
-    { "Vcell4", L9963E_REG_VCELL4, L9963E_VCELL4_RESET, L9963E_VCELL4_WRITABLE_MSK, L9963E_VCELL4_RLR_MSK, 0x00000uL, s_fields_vcell4, (uint8_t)(sizeof(s_fields_vcell4) / sizeof(s_fields_vcell4[0])), 114u },
-    { "Vcell5", L9963E_REG_VCELL5, L9963E_VCELL5_RESET, L9963E_VCELL5_WRITABLE_MSK, L9963E_VCELL5_RLR_MSK, 0x00000uL, s_fields_vcell5, (uint8_t)(sizeof(s_fields_vcell5) / sizeof(s_fields_vcell5[0])), 115u },
-    { "Vcell6", L9963E_REG_VCELL6, L9963E_VCELL6_RESET, L9963E_VCELL6_WRITABLE_MSK, L9963E_VCELL6_RLR_MSK, 0x00000uL, s_fields_vcell6, (uint8_t)(sizeof(s_fields_vcell6) / sizeof(s_fields_vcell6[0])), 115u },
-    { "Vcell7", L9963E_REG_VCELL7, L9963E_VCELL7_RESET, L9963E_VCELL7_WRITABLE_MSK, L9963E_VCELL7_RLR_MSK, 0x00000uL, s_fields_vcell7, (uint8_t)(sizeof(s_fields_vcell7) / sizeof(s_fields_vcell7[0])), 115u },
-    { "Vcell8", L9963E_REG_VCELL8, L9963E_VCELL8_RESET, L9963E_VCELL8_WRITABLE_MSK, L9963E_VCELL8_RLR_MSK, 0x00000uL, s_fields_vcell8, (uint8_t)(sizeof(s_fields_vcell8) / sizeof(s_fields_vcell8[0])), 115u },
-    { "Vcell9", L9963E_REG_VCELL9, L9963E_VCELL9_RESET, L9963E_VCELL9_WRITABLE_MSK, L9963E_VCELL9_RLR_MSK, 0x00000uL, s_fields_vcell9, (uint8_t)(sizeof(s_fields_vcell9) / sizeof(s_fields_vcell9[0])), 115u },
-    { "Vcell10", L9963E_REG_VCELL10, L9963E_VCELL10_RESET, L9963E_VCELL10_WRITABLE_MSK, L9963E_VCELL10_RLR_MSK, 0x00000uL, s_fields_vcell10, (uint8_t)(sizeof(s_fields_vcell10) / sizeof(s_fields_vcell10[0])), 115u },
-    { "Vcell11", L9963E_REG_VCELL11, L9963E_VCELL11_RESET, L9963E_VCELL11_WRITABLE_MSK, L9963E_VCELL11_RLR_MSK, 0x00000uL, s_fields_vcell11, (uint8_t)(sizeof(s_fields_vcell11) / sizeof(s_fields_vcell11[0])), 115u },
-    { "Vcell12", L9963E_REG_VCELL12, L9963E_VCELL12_RESET, L9963E_VCELL12_WRITABLE_MSK, L9963E_VCELL12_RLR_MSK, 0x00000uL, s_fields_vcell12, (uint8_t)(sizeof(s_fields_vcell12) / sizeof(s_fields_vcell12[0])), 115u },
-    { "Vcell13", L9963E_REG_VCELL13, L9963E_VCELL13_RESET, L9963E_VCELL13_WRITABLE_MSK, L9963E_VCELL13_RLR_MSK, 0x00000uL, s_fields_vcell13, (uint8_t)(sizeof(s_fields_vcell13) / sizeof(s_fields_vcell13[0])), 116u },
-    { "Vcell14", L9963E_REG_VCELL14, L9963E_VCELL14_RESET, L9963E_VCELL14_WRITABLE_MSK, L9963E_VCELL14_RLR_MSK, 0x00000uL, s_fields_vcell14, (uint8_t)(sizeof(s_fields_vcell14) / sizeof(s_fields_vcell14[0])), 116u },
-    { "Ibattery_synch", L9963E_REG_IBATTERY_SYNCH, L9963E_IBATTERY_SYNCH_RESET, L9963E_IBATTERY_SYNCH_WRITABLE_MSK, L9963E_IBATTERY_SYNCH_RLR_MSK, 0x00000uL, s_fields_ibattery_synch, (uint8_t)(sizeof(s_fields_ibattery_synch) / sizeof(s_fields_ibattery_synch[0])), 116u },
-    { "Ibattery_calib", L9963E_REG_IBATTERY_CALIB, L9963E_IBATTERY_CALIB_RESET, L9963E_IBATTERY_CALIB_WRITABLE_MSK, L9963E_IBATTERY_CALIB_RLR_MSK, 0x3FFFFuL, s_fields_ibattery_calib, (uint8_t)(sizeof(s_fields_ibattery_calib) / sizeof(s_fields_ibattery_calib[0])), 116u },
-    { "CoulCntrTime", L9963E_REG_COULCNTRTIME, L9963E_COULCNTRTIME_RESET, L9963E_COULCNTRTIME_WRITABLE_MSK, L9963E_COULCNTRTIME_RLR_MSK, 0x00000uL, s_fields_coulcntrtime, (uint8_t)(sizeof(s_fields_coulcntrtime) / sizeof(s_fields_coulcntrtime[0])), 116u },
-    { "CoulCntr_msb", L9963E_REG_COULCNTR_MSB, L9963E_COULCNTR_MSB_RESET, L9963E_COULCNTR_MSB_WRITABLE_MSK, L9963E_COULCNTR_MSB_RLR_MSK, 0x00000uL, s_fields_coulcntr_msb, (uint8_t)(sizeof(s_fields_coulcntr_msb) / sizeof(s_fields_coulcntr_msb[0])), 116u },
-    { "CoulCntr_lsb", L9963E_REG_COULCNTR_LSB, L9963E_COULCNTR_LSB_RESET, L9963E_COULCNTR_LSB_WRITABLE_MSK, L9963E_COULCNTR_LSB_RLR_MSK, 0x00000uL, s_fields_coulcntr_lsb, (uint8_t)(sizeof(s_fields_coulcntr_lsb) / sizeof(s_fields_coulcntr_lsb[0])), 116u },
-    { "GPIO3_MEAS", L9963E_REG_GPIO3_MEAS, L9963E_GPIO3_MEAS_RESET, L9963E_GPIO3_MEAS_WRITABLE_MSK, L9963E_GPIO3_MEAS_RLR_MSK, 0x00000uL, s_fields_gpio3_meas, (uint8_t)(sizeof(s_fields_gpio3_meas) / sizeof(s_fields_gpio3_meas[0])), 116u },
-    { "GPIO4_MEAS", L9963E_REG_GPIO4_MEAS, L9963E_GPIO4_MEAS_RESET, L9963E_GPIO4_MEAS_WRITABLE_MSK, L9963E_GPIO4_MEAS_RLR_MSK, 0x00000uL, s_fields_gpio4_meas, (uint8_t)(sizeof(s_fields_gpio4_meas) / sizeof(s_fields_gpio4_meas[0])), 117u },
-    { "GPIO5_MEAS", L9963E_REG_GPIO5_MEAS, L9963E_GPIO5_MEAS_RESET, L9963E_GPIO5_MEAS_WRITABLE_MSK, L9963E_GPIO5_MEAS_RLR_MSK, 0x00000uL, s_fields_gpio5_meas, (uint8_t)(sizeof(s_fields_gpio5_meas) / sizeof(s_fields_gpio5_meas[0])), 117u },
-    { "GPIO6_MEAS", L9963E_REG_GPIO6_MEAS, L9963E_GPIO6_MEAS_RESET, L9963E_GPIO6_MEAS_WRITABLE_MSK, L9963E_GPIO6_MEAS_RLR_MSK, 0x00000uL, s_fields_gpio6_meas, (uint8_t)(sizeof(s_fields_gpio6_meas) / sizeof(s_fields_gpio6_meas[0])), 117u },
-    { "GPIO7_MEAS", L9963E_REG_GPIO7_MEAS, L9963E_GPIO7_MEAS_RESET, L9963E_GPIO7_MEAS_WRITABLE_MSK, L9963E_GPIO7_MEAS_RLR_MSK, 0x00000uL, s_fields_gpio7_meas, (uint8_t)(sizeof(s_fields_gpio7_meas) / sizeof(s_fields_gpio7_meas[0])), 117u },
-    { "GPIO8_MEAS", L9963E_REG_GPIO8_MEAS, L9963E_GPIO8_MEAS_RESET, L9963E_GPIO8_MEAS_WRITABLE_MSK, L9963E_GPIO8_MEAS_RLR_MSK, 0x00000uL, s_fields_gpio8_meas, (uint8_t)(sizeof(s_fields_gpio8_meas) / sizeof(s_fields_gpio8_meas[0])), 117u },
-    { "GPIO9_MEAS", L9963E_REG_GPIO9_MEAS, L9963E_GPIO9_MEAS_RESET, L9963E_GPIO9_MEAS_WRITABLE_MSK, L9963E_GPIO9_MEAS_RLR_MSK, 0x00000uL, s_fields_gpio9_meas, (uint8_t)(sizeof(s_fields_gpio9_meas) / sizeof(s_fields_gpio9_meas[0])), 117u },
-    { "TempChip", L9963E_REG_TEMPCHIP, L9963E_TEMPCHIP_RESET, L9963E_TEMPCHIP_WRITABLE_MSK, L9963E_TEMPCHIP_RLR_MSK, 0x00000uL, s_fields_tempchip, (uint8_t)(sizeof(s_fields_tempchip) / sizeof(s_fields_tempchip[0])), 117u },
-    { "Faults1", L9963E_REG_FAULTS1, L9963E_FAULTS1_RESET, L9963E_FAULTS1_WRITABLE_MSK, L9963E_FAULTS1_RLR_MSK, 0x00000uL, s_fields_faults1, (uint8_t)(sizeof(s_fields_faults1) / sizeof(s_fields_faults1[0])), 118u },
-    { "Faults2", L9963E_REG_FAULTS2, L9963E_FAULTS2_RESET, L9963E_FAULTS2_WRITABLE_MSK, L9963E_FAULTS2_RLR_MSK, 0x00000uL, s_fields_faults2, (uint8_t)(sizeof(s_fields_faults2) / sizeof(s_fields_faults2[0])), 119u },
-    { "BAL_OPEN", L9963E_REG_BAL_OPEN, L9963E_BAL_OPEN_RESET, L9963E_BAL_OPEN_WRITABLE_MSK, L9963E_BAL_OPEN_RLR_MSK, 0x00000uL, s_fields_bal_open, (uint8_t)(sizeof(s_fields_bal_open) / sizeof(s_fields_bal_open[0])), 119u },
-    { "BAL_SHORT", L9963E_REG_BAL_SHORT, L9963E_BAL_SHORT_RESET, L9963E_BAL_SHORT_WRITABLE_MSK, L9963E_BAL_SHORT_RLR_MSK, 0x00000uL, s_fields_bal_short, (uint8_t)(sizeof(s_fields_bal_short) / sizeof(s_fields_bal_short[0])), 120u },
-    { "VSUMBATT", L9963E_REG_VSUMBATT, L9963E_VSUMBATT_RESET, L9963E_VSUMBATT_WRITABLE_MSK, L9963E_VSUMBATT_RLR_MSK, 0x00000uL, s_fields_vsumbatt, (uint8_t)(sizeof(s_fields_vsumbatt) / sizeof(s_fields_vsumbatt[0])), 120u },
-    { "VBATTDIV", L9963E_REG_VBATTDIV, L9963E_VBATTDIV_RESET, L9963E_VBATTDIV_WRITABLE_MSK, L9963E_VBATTDIV_RLR_MSK, 0x00000uL, s_fields_vbattdiv, (uint8_t)(sizeof(s_fields_vbattdiv) / sizeof(s_fields_vbattdiv[0])), 121u },
-    { "CELL_OPEN", L9963E_REG_CELL_OPEN, L9963E_CELL_OPEN_RESET, L9963E_CELL_OPEN_WRITABLE_MSK, L9963E_CELL_OPEN_RLR_MSK, 0x00000uL, s_fields_cell_open, (uint8_t)(sizeof(s_fields_cell_open) / sizeof(s_fields_cell_open[0])), 121u },
-    { "VCELL_UV", L9963E_REG_VCELL_UV, L9963E_VCELL_UV_RESET, L9963E_VCELL_UV_WRITABLE_MSK, L9963E_VCELL_UV_RLR_MSK, 0x00000uL, s_fields_vcell_uv, (uint8_t)(sizeof(s_fields_vcell_uv) / sizeof(s_fields_vcell_uv[0])), 121u },
-    { "VCELL_OV", L9963E_REG_VCELL_OV, L9963E_VCELL_OV_RESET, L9963E_VCELL_OV_WRITABLE_MSK, L9963E_VCELL_OV_RLR_MSK, 0x00000uL, s_fields_vcell_ov, (uint8_t)(sizeof(s_fields_vcell_ov) / sizeof(s_fields_vcell_ov[0])), 122u },
-    { "VGPIO_OT_UT", L9963E_REG_VGPIO_OT_UT, L9963E_VGPIO_OT_UT_RESET, L9963E_VGPIO_OT_UT_WRITABLE_MSK, L9963E_VGPIO_OT_UT_RLR_MSK, 0x00000uL, s_fields_vgpio_ot_ut, (uint8_t)(sizeof(s_fields_vgpio_ot_ut) / sizeof(s_fields_vgpio_ot_ut[0])), 122u },
-    { "VCELL_BAL_UV", L9963E_REG_VCELL_BAL_UV, L9963E_VCELL_BAL_UV_RESET, L9963E_VCELL_BAL_UV_WRITABLE_MSK, L9963E_VCELL_BAL_UV_RLR_MSK, 0x00000uL, s_fields_vcell_bal_uv, (uint8_t)(sizeof(s_fields_vcell_bal_uv) / sizeof(s_fields_vcell_bal_uv[0])), 123u },
-    { "GPIO_fastchg_OT", L9963E_REG_GPIO_FASTCHG_OT, L9963E_GPIO_FASTCHG_OT_RESET, L9963E_GPIO_FASTCHG_OT_WRITABLE_MSK, L9963E_GPIO_FASTCHG_OT_RLR_MSK, 0x00000uL, s_fields_gpio_fastchg_ot, (uint8_t)(sizeof(s_fields_gpio_fastchg_ot) / sizeof(s_fields_gpio_fastchg_ot[0])), 123u },
-    { "MUX_BIST_FAIL", L9963E_REG_MUX_BIST_FAIL, L9963E_MUX_BIST_FAIL_RESET, L9963E_MUX_BIST_FAIL_WRITABLE_MSK, L9963E_MUX_BIST_FAIL_RLR_MSK, 0x00000uL, s_fields_mux_bist_fail, (uint8_t)(sizeof(s_fields_mux_bist_fail) / sizeof(s_fields_mux_bist_fail[0])), 124u },
-    { "BIST_COMP", L9963E_REG_BIST_COMP, L9963E_BIST_COMP_RESET, L9963E_BIST_COMP_WRITABLE_MSK, L9963E_BIST_COMP_RLR_MSK, 0x00000uL, s_fields_bist_comp, (uint8_t)(sizeof(s_fields_bist_comp) / sizeof(s_fields_bist_comp[0])), 124u },
-    { "OPEN_BIST_FAIL", L9963E_REG_OPEN_BIST_FAIL, L9963E_OPEN_BIST_FAIL_RESET, L9963E_OPEN_BIST_FAIL_WRITABLE_MSK, L9963E_OPEN_BIST_FAIL_RLR_MSK, 0x00000uL, s_fields_open_bist_fail, (uint8_t)(sizeof(s_fields_open_bist_fail) / sizeof(s_fields_open_bist_fail[0])), 125u },
-    { "GPIO_BIST_FAIL", L9963E_REG_GPIO_BIST_FAIL, L9963E_GPIO_BIST_FAIL_RESET, L9963E_GPIO_BIST_FAIL_WRITABLE_MSK, L9963E_GPIO_BIST_FAIL_RLR_MSK, 0x00000uL, s_fields_gpio_bist_fail, (uint8_t)(sizeof(s_fields_gpio_bist_fail) / sizeof(s_fields_gpio_bist_fail[0])), 125u },
-    { "VTREF", L9963E_REG_VTREF, L9963E_VTREF_RESET, L9963E_VTREF_WRITABLE_MSK, L9963E_VTREF_RLR_MSK, 0x00000uL, s_fields_vtref, (uint8_t)(sizeof(s_fields_vtref) / sizeof(s_fields_vtref[0])), 125u },
-    { "NVM_WR_1", L9963E_REG_NVM_WR_1, L9963E_NVM_WR_1_RESET, L9963E_NVM_WR_1_WRITABLE_MSK, L9963E_NVM_WR_1_RLR_MSK, 0x00000uL, s_fields_nvm_wr_1, (uint8_t)(sizeof(s_fields_nvm_wr_1) / sizeof(s_fields_nvm_wr_1[0])), 125u },
-    { "NVM_WR_2", L9963E_REG_NVM_WR_2, L9963E_NVM_WR_2_RESET, L9963E_NVM_WR_2_WRITABLE_MSK, L9963E_NVM_WR_2_RLR_MSK, 0x00000uL, s_fields_nvm_wr_2, (uint8_t)(sizeof(s_fields_nvm_wr_2) / sizeof(s_fields_nvm_wr_2[0])), 126u },
-    { "NVM_WR_3", L9963E_REG_NVM_WR_3, L9963E_NVM_WR_3_RESET, L9963E_NVM_WR_3_WRITABLE_MSK, L9963E_NVM_WR_3_RLR_MSK, 0x00000uL, s_fields_nvm_wr_3, (uint8_t)(sizeof(s_fields_nvm_wr_3) / sizeof(s_fields_nvm_wr_3[0])), 126u },
-    { "NVM_WR_4", L9963E_REG_NVM_WR_4, L9963E_NVM_WR_4_RESET, L9963E_NVM_WR_4_WRITABLE_MSK, L9963E_NVM_WR_4_RLR_MSK, 0x00000uL, s_fields_nvm_wr_4, (uint8_t)(sizeof(s_fields_nvm_wr_4) / sizeof(s_fields_nvm_wr_4[0])), 126u },
-    { "NVM_WR_5", L9963E_REG_NVM_WR_5, L9963E_NVM_WR_5_RESET, L9963E_NVM_WR_5_WRITABLE_MSK, L9963E_NVM_WR_5_RLR_MSK, 0x00000uL, s_fields_nvm_wr_5, (uint8_t)(sizeof(s_fields_nvm_wr_5) / sizeof(s_fields_nvm_wr_5[0])), 126u },
-    { "NVM_WR_6", L9963E_REG_NVM_WR_6, L9963E_NVM_WR_6_RESET, L9963E_NVM_WR_6_WRITABLE_MSK, L9963E_NVM_WR_6_RLR_MSK, 0x00000uL, s_fields_nvm_wr_6, (uint8_t)(sizeof(s_fields_nvm_wr_6) / sizeof(s_fields_nvm_wr_6[0])), 126u },
-    { "NVM_WR_7", L9963E_REG_NVM_WR_7, L9963E_NVM_WR_7_RESET, L9963E_NVM_WR_7_WRITABLE_MSK, L9963E_NVM_WR_7_RLR_MSK, 0x00000uL, s_fields_nvm_wr_7, (uint8_t)(sizeof(s_fields_nvm_wr_7) / sizeof(s_fields_nvm_wr_7[0])), 126u },
-    { "NVM_RD_1", L9963E_REG_NVM_RD_1, L9963E_NVM_RD_1_RESET, L9963E_NVM_RD_1_WRITABLE_MSK, L9963E_NVM_RD_1_RLR_MSK, 0x00000uL, s_fields_nvm_rd_1, (uint8_t)(sizeof(s_fields_nvm_rd_1) / sizeof(s_fields_nvm_rd_1[0])), 126u },
-    { "NVM_RD_2", L9963E_REG_NVM_RD_2, L9963E_NVM_RD_2_RESET, L9963E_NVM_RD_2_WRITABLE_MSK, L9963E_NVM_RD_2_RLR_MSK, 0x00000uL, s_fields_nvm_rd_2, (uint8_t)(sizeof(s_fields_nvm_rd_2) / sizeof(s_fields_nvm_rd_2[0])), 126u },
-    { "NVM_RD_3", L9963E_REG_NVM_RD_3, L9963E_NVM_RD_3_RESET, L9963E_NVM_RD_3_WRITABLE_MSK, L9963E_NVM_RD_3_RLR_MSK, 0x00000uL, s_fields_nvm_rd_3, (uint8_t)(sizeof(s_fields_nvm_rd_3) / sizeof(s_fields_nvm_rd_3[0])), 126u },
-    { "NVM_RD_4", L9963E_REG_NVM_RD_4, L9963E_NVM_RD_4_RESET, L9963E_NVM_RD_4_WRITABLE_MSK, L9963E_NVM_RD_4_RLR_MSK, 0x00000uL, s_fields_nvm_rd_4, (uint8_t)(sizeof(s_fields_nvm_rd_4) / sizeof(s_fields_nvm_rd_4[0])), 127u },
-    { "NVM_RD_5", L9963E_REG_NVM_RD_5, L9963E_NVM_RD_5_RESET, L9963E_NVM_RD_5_WRITABLE_MSK, L9963E_NVM_RD_5_RLR_MSK, 0x00000uL, s_fields_nvm_rd_5, (uint8_t)(sizeof(s_fields_nvm_rd_5) / sizeof(s_fields_nvm_rd_5[0])), 127u },
-    { "NVM_RD_6", L9963E_REG_NVM_RD_6, L9963E_NVM_RD_6_RESET, L9963E_NVM_RD_6_WRITABLE_MSK, L9963E_NVM_RD_6_RLR_MSK, 0x00000uL, s_fields_nvm_rd_6, (uint8_t)(sizeof(s_fields_nvm_rd_6) / sizeof(s_fields_nvm_rd_6[0])), 127u },
-    { "NVM_RD_7", L9963E_REG_NVM_RD_7, L9963E_NVM_RD_7_RESET, L9963E_NVM_RD_7_WRITABLE_MSK, L9963E_NVM_RD_7_RLR_MSK, 0x00000uL, s_fields_nvm_rd_7, (uint8_t)(sizeof(s_fields_nvm_rd_7) / sizeof(s_fields_nvm_rd_7[0])), 127u },
-    { "NVM_CMD_CNTR", L9963E_REG_NVM_CMD_CNTR, L9963E_NVM_CMD_CNTR_RESET, L9963E_NVM_CMD_CNTR_WRITABLE_MSK, L9963E_NVM_CMD_CNTR_RLR_MSK, 0x00000uL, s_fields_nvm_cmd_cntr, (uint8_t)(sizeof(s_fields_nvm_cmd_cntr) / sizeof(s_fields_nvm_cmd_cntr[0])), 127u },
-    { "NVM_UNLCK_PRG", L9963E_REG_NVM_UNLCK_PRG, L9963E_NVM_UNLCK_PRG_RESET, L9963E_NVM_UNLCK_PRG_WRITABLE_MSK, L9963E_NVM_UNLCK_PRG_RLR_MSK, 0x00000uL, s_fields_nvm_unlck_prg, (uint8_t)(sizeof(s_fields_nvm_unlck_prg) / sizeof(s_fields_nvm_unlck_prg[0])), 127u },
+    { "DEV_GEN_CFG", L9963E_REG_DEV_GEN_CFG, L9963E_DEV_GEN_CFG_RESET, L9963E_DEV_GEN_CFG_WRITABLE_MSK, L9963E_DEV_GEN_CFG_RLR_MSK, 0x00000uL, 0x00305uL, s_fields_dev_gen_cfg, (uint8_t)(sizeof(s_fields_dev_gen_cfg) / sizeof(s_fields_dev_gen_cfg[0])), 102u },
+    { "fastch_baluv", L9963E_REG_FASTCH_BALUV, L9963E_FASTCH_BALUV_RESET, L9963E_FASTCH_BALUV_WRITABLE_MSK, L9963E_FASTCH_BALUV_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_fastch_baluv, (uint8_t)(sizeof(s_fields_fastch_baluv) / sizeof(s_fields_fastch_baluv[0])), 103u },
+    { "Bal_1", L9963E_REG_BAL_1, L9963E_BAL_1_RESET, L9963E_BAL_1_WRITABLE_MSK, L9963E_BAL_1_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_bal_1, (uint8_t)(sizeof(s_fields_bal_1) / sizeof(s_fields_bal_1[0])), 103u },
+    { "Bal_2", L9963E_REG_BAL_2, L9963E_BAL_2_RESET, L9963E_BAL_2_WRITABLE_MSK, L9963E_BAL_2_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_bal_2, (uint8_t)(sizeof(s_fields_bal_2) / sizeof(s_fields_bal_2[0])), 103u },
+    { "Bal_3", L9963E_REG_BAL_3, L9963E_BAL_3_RESET, L9963E_BAL_3_WRITABLE_MSK, L9963E_BAL_3_RLR_MSK, 0x00000uL, 0x18000uL, s_fields_bal_3, (uint8_t)(sizeof(s_fields_bal_3) / sizeof(s_fields_bal_3[0])), 103u },
+    { "Bal_4", L9963E_REG_BAL_4, L9963E_BAL_4_RESET, L9963E_BAL_4_WRITABLE_MSK, L9963E_BAL_4_RLR_MSK, 0x00000uL, 0x08000uL, s_fields_bal_4, (uint8_t)(sizeof(s_fields_bal_4) / sizeof(s_fields_bal_4[0])), 104u },
+    { "Bal_5", L9963E_REG_BAL_5, L9963E_BAL_5_RESET, L9963E_BAL_5_WRITABLE_MSK, L9963E_BAL_5_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_bal_5, (uint8_t)(sizeof(s_fields_bal_5) / sizeof(s_fields_bal_5[0])), 104u },
+    { "Bal_6", L9963E_REG_BAL_6, L9963E_BAL_6_RESET, L9963E_BAL_6_WRITABLE_MSK, L9963E_BAL_6_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_bal_6, (uint8_t)(sizeof(s_fields_bal_6) / sizeof(s_fields_bal_6[0])), 104u },
+    { "Bal_7", L9963E_REG_BAL_7, L9963E_BAL_7_RESET, L9963E_BAL_7_WRITABLE_MSK, L9963E_BAL_7_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_bal_7, (uint8_t)(sizeof(s_fields_bal_7) / sizeof(s_fields_bal_7[0])), 104u },
+    { "Bal_8", L9963E_REG_BAL_8, L9963E_BAL_8_RESET, L9963E_BAL_8_WRITABLE_MSK, L9963E_BAL_8_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_bal_8, (uint8_t)(sizeof(s_fields_bal_8) / sizeof(s_fields_bal_8[0])), 105u },
+    { "VCELL_THRESH_UV_OV", L9963E_REG_VCELL_THRESH_UV_OV, L9963E_VCELL_THRESH_UV_OV_RESET, L9963E_VCELL_THRESH_UV_OV_WRITABLE_MSK, L9963E_VCELL_THRESH_UV_OV_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_vcell_thresh_uv_ov, (uint8_t)(sizeof(s_fields_vcell_thresh_uv_ov) / sizeof(s_fields_vcell_thresh_uv_ov[0])), 105u },
+    { "VBATT_SUM_TH", L9963E_REG_VBATT_SUM_TH, L9963E_VBATT_SUM_TH_RESET, L9963E_VBATT_SUM_TH_WRITABLE_MSK, L9963E_VBATT_SUM_TH_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_vbatt_sum_th, (uint8_t)(sizeof(s_fields_vbatt_sum_th) / sizeof(s_fields_vbatt_sum_th[0])), 105u },
+    { "ADCV_CONV", L9963E_REG_ADCV_CONV, L9963E_ADCV_CONV_RESET, L9963E_ADCV_CONV_WRITABLE_MSK, L9963E_ADCV_CONV_RLR_MSK, 0x00000uL, 0x1DFF0uL, s_fields_adcv_conv, (uint8_t)(sizeof(s_fields_adcv_conv) / sizeof(s_fields_adcv_conv[0])), 105u },
+    { "NCYCLE_PROG_1", L9963E_REG_NCYCLE_PROG_1, L9963E_NCYCLE_PROG_1_RESET, L9963E_NCYCLE_PROG_1_WRITABLE_MSK, L9963E_NCYCLE_PROG_1_RLR_MSK, 0x00000uL, 0x0000EuL, s_fields_ncycle_prog_1, (uint8_t)(sizeof(s_fields_ncycle_prog_1) / sizeof(s_fields_ncycle_prog_1[0])), 106u },
+    { "NCYCLE_PROG_2", L9963E_REG_NCYCLE_PROG_2, L9963E_NCYCLE_PROG_2_RESET, L9963E_NCYCLE_PROG_2_WRITABLE_MSK, L9963E_NCYCLE_PROG_2_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_ncycle_prog_2, (uint8_t)(sizeof(s_fields_ncycle_prog_2) / sizeof(s_fields_ncycle_prog_2[0])), 107u },
+    { "BalCell14_7act", L9963E_REG_BALCELL14_7ACT, L9963E_BALCELL14_7ACT_RESET, L9963E_BALCELL14_7ACT_WRITABLE_MSK, L9963E_BALCELL14_7ACT_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_balcell14_7act, (uint8_t)(sizeof(s_fields_balcell14_7act) / sizeof(s_fields_balcell14_7act[0])), 108u },
+    { "BalCell6_1act", L9963E_REG_BALCELL6_1ACT, L9963E_BALCELL6_1ACT_RESET, L9963E_BALCELL6_1ACT_WRITABLE_MSK, L9963E_BALCELL6_1ACT_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_balcell6_1act, (uint8_t)(sizeof(s_fields_balcell6_1act) / sizeof(s_fields_balcell6_1act[0])), 108u },
+    { "FSM", L9963E_REG_FSM, L9963E_FSM_RESET, L9963E_FSM_WRITABLE_MSK, L9963E_FSM_RLR_MSK, 0x00000uL, 0x0FF1FuL, s_fields_fsm, (uint8_t)(sizeof(s_fields_fsm) / sizeof(s_fields_fsm[0])), 108u },
+    { "GPOxOn_and_GPI93", L9963E_REG_GPOXON_AND_GPI93, L9963E_GPOXON_AND_GPI93_RESET, L9963E_GPOXON_AND_GPI93_WRITABLE_MSK, L9963E_GPOXON_AND_GPI93_RLR_MSK, 0x00000uL, 0x3F9FCuL, s_fields_gpoxon_and_gpi93, (uint8_t)(sizeof(s_fields_gpoxon_and_gpi93) / sizeof(s_fields_gpoxon_and_gpi93[0])), 109u },
+    { "GPIO9_3_CONF", L9963E_REG_GPIO9_3_CONF, L9963E_GPIO9_3_CONF_RESET, L9963E_GPIO9_3_CONF_WRITABLE_MSK, L9963E_GPIO9_3_CONF_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_gpio9_3_conf, (uint8_t)(sizeof(s_fields_gpio9_3_conf) / sizeof(s_fields_gpio9_3_conf[0])), 110u },
+    { "GPIO3_THR", L9963E_REG_GPIO3_THR, L9963E_GPIO3_THR_RESET, L9963E_GPIO3_THR_WRITABLE_MSK, L9963E_GPIO3_THR_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_gpio3_thr, (uint8_t)(sizeof(s_fields_gpio3_thr) / sizeof(s_fields_gpio3_thr[0])), 110u },
+    { "GPIO4_THR", L9963E_REG_GPIO4_THR, L9963E_GPIO4_THR_RESET, L9963E_GPIO4_THR_WRITABLE_MSK, L9963E_GPIO4_THR_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_gpio4_thr, (uint8_t)(sizeof(s_fields_gpio4_thr) / sizeof(s_fields_gpio4_thr[0])), 110u },
+    { "GPIO5_THR", L9963E_REG_GPIO5_THR, L9963E_GPIO5_THR_RESET, L9963E_GPIO5_THR_WRITABLE_MSK, L9963E_GPIO5_THR_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_gpio5_thr, (uint8_t)(sizeof(s_fields_gpio5_thr) / sizeof(s_fields_gpio5_thr[0])), 110u },
+    { "GPIO6_THR", L9963E_REG_GPIO6_THR, L9963E_GPIO6_THR_RESET, L9963E_GPIO6_THR_WRITABLE_MSK, L9963E_GPIO6_THR_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_gpio6_thr, (uint8_t)(sizeof(s_fields_gpio6_thr) / sizeof(s_fields_gpio6_thr[0])), 110u },
+    { "GPIO7_THR", L9963E_REG_GPIO7_THR, L9963E_GPIO7_THR_RESET, L9963E_GPIO7_THR_WRITABLE_MSK, L9963E_GPIO7_THR_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_gpio7_thr, (uint8_t)(sizeof(s_fields_gpio7_thr) / sizeof(s_fields_gpio7_thr[0])), 111u },
+    { "GPIO8_THR", L9963E_REG_GPIO8_THR, L9963E_GPIO8_THR_RESET, L9963E_GPIO8_THR_WRITABLE_MSK, L9963E_GPIO8_THR_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_gpio8_thr, (uint8_t)(sizeof(s_fields_gpio8_thr) / sizeof(s_fields_gpio8_thr[0])), 111u },
+    { "GPIO9_THR", L9963E_REG_GPIO9_THR, L9963E_GPIO9_THR_RESET, L9963E_GPIO9_THR_WRITABLE_MSK, L9963E_GPIO9_THR_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_gpio9_thr, (uint8_t)(sizeof(s_fields_gpio9_thr) / sizeof(s_fields_gpio9_thr[0])), 111u },
+    { "VCELLS_EN", L9963E_REG_VCELLS_EN, L9963E_VCELLS_EN_RESET, L9963E_VCELLS_EN_WRITABLE_MSK, L9963E_VCELLS_EN_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_vcells_en, (uint8_t)(sizeof(s_fields_vcells_en) / sizeof(s_fields_vcells_en[0])), 111u },
+    { "Faultmask", L9963E_REG_FAULTMASK, L9963E_FAULTMASK_RESET, L9963E_FAULTMASK_WRITABLE_MSK, L9963E_FAULTMASK_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_faultmask, (uint8_t)(sizeof(s_fields_faultmask) / sizeof(s_fields_faultmask[0])), 112u },
+    { "Faultmask2", L9963E_REG_FAULTMASK2, L9963E_FAULTMASK2_RESET, L9963E_FAULTMASK2_WRITABLE_MSK, L9963E_FAULTMASK2_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_faultmask2, (uint8_t)(sizeof(s_fields_faultmask2) / sizeof(s_fields_faultmask2[0])), 112u },
+    { "CSA_THRESH_NORM", L9963E_REG_CSA_THRESH_NORM, L9963E_CSA_THRESH_NORM_RESET, L9963E_CSA_THRESH_NORM_WRITABLE_MSK, L9963E_CSA_THRESH_NORM_RLR_MSK, 0x00000uL, 0x00000uL, s_fields_csa_thresh_norm, (uint8_t)(sizeof(s_fields_csa_thresh_norm) / sizeof(s_fields_csa_thresh_norm[0])), 113u },
+    { "CSA_GPIO_MSK", L9963E_REG_CSA_GPIO_MSK, L9963E_CSA_GPIO_MSK_RESET, L9963E_CSA_GPIO_MSK_WRITABLE_MSK, L9963E_CSA_GPIO_MSK_RLR_MSK, 0x00000uL, 0x00300uL, s_fields_csa_gpio_msk, (uint8_t)(sizeof(s_fields_csa_gpio_msk) / sizeof(s_fields_csa_gpio_msk[0])), 113u },
+    { "Vcell1", L9963E_REG_VCELL1, L9963E_VCELL1_RESET, L9963E_VCELL1_WRITABLE_MSK, L9963E_VCELL1_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell1, (uint8_t)(sizeof(s_fields_vcell1) / sizeof(s_fields_vcell1[0])), 114u },
+    { "Vcell2", L9963E_REG_VCELL2, L9963E_VCELL2_RESET, L9963E_VCELL2_WRITABLE_MSK, L9963E_VCELL2_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell2, (uint8_t)(sizeof(s_fields_vcell2) / sizeof(s_fields_vcell2[0])), 114u },
+    { "Vcell3", L9963E_REG_VCELL3, L9963E_VCELL3_RESET, L9963E_VCELL3_WRITABLE_MSK, L9963E_VCELL3_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell3, (uint8_t)(sizeof(s_fields_vcell3) / sizeof(s_fields_vcell3[0])), 114u },
+    { "Vcell4", L9963E_REG_VCELL4, L9963E_VCELL4_RESET, L9963E_VCELL4_WRITABLE_MSK, L9963E_VCELL4_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell4, (uint8_t)(sizeof(s_fields_vcell4) / sizeof(s_fields_vcell4[0])), 114u },
+    { "Vcell5", L9963E_REG_VCELL5, L9963E_VCELL5_RESET, L9963E_VCELL5_WRITABLE_MSK, L9963E_VCELL5_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell5, (uint8_t)(sizeof(s_fields_vcell5) / sizeof(s_fields_vcell5[0])), 115u },
+    { "Vcell6", L9963E_REG_VCELL6, L9963E_VCELL6_RESET, L9963E_VCELL6_WRITABLE_MSK, L9963E_VCELL6_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell6, (uint8_t)(sizeof(s_fields_vcell6) / sizeof(s_fields_vcell6[0])), 115u },
+    { "Vcell7", L9963E_REG_VCELL7, L9963E_VCELL7_RESET, L9963E_VCELL7_WRITABLE_MSK, L9963E_VCELL7_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell7, (uint8_t)(sizeof(s_fields_vcell7) / sizeof(s_fields_vcell7[0])), 115u },
+    { "Vcell8", L9963E_REG_VCELL8, L9963E_VCELL8_RESET, L9963E_VCELL8_WRITABLE_MSK, L9963E_VCELL8_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell8, (uint8_t)(sizeof(s_fields_vcell8) / sizeof(s_fields_vcell8[0])), 115u },
+    { "Vcell9", L9963E_REG_VCELL9, L9963E_VCELL9_RESET, L9963E_VCELL9_WRITABLE_MSK, L9963E_VCELL9_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell9, (uint8_t)(sizeof(s_fields_vcell9) / sizeof(s_fields_vcell9[0])), 115u },
+    { "Vcell10", L9963E_REG_VCELL10, L9963E_VCELL10_RESET, L9963E_VCELL10_WRITABLE_MSK, L9963E_VCELL10_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell10, (uint8_t)(sizeof(s_fields_vcell10) / sizeof(s_fields_vcell10[0])), 115u },
+    { "Vcell11", L9963E_REG_VCELL11, L9963E_VCELL11_RESET, L9963E_VCELL11_WRITABLE_MSK, L9963E_VCELL11_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell11, (uint8_t)(sizeof(s_fields_vcell11) / sizeof(s_fields_vcell11[0])), 115u },
+    { "Vcell12", L9963E_REG_VCELL12, L9963E_VCELL12_RESET, L9963E_VCELL12_WRITABLE_MSK, L9963E_VCELL12_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell12, (uint8_t)(sizeof(s_fields_vcell12) / sizeof(s_fields_vcell12[0])), 115u },
+    { "Vcell13", L9963E_REG_VCELL13, L9963E_VCELL13_RESET, L9963E_VCELL13_WRITABLE_MSK, L9963E_VCELL13_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell13, (uint8_t)(sizeof(s_fields_vcell13) / sizeof(s_fields_vcell13[0])), 116u },
+    { "Vcell14", L9963E_REG_VCELL14, L9963E_VCELL14_RESET, L9963E_VCELL14_WRITABLE_MSK, L9963E_VCELL14_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell14, (uint8_t)(sizeof(s_fields_vcell14) / sizeof(s_fields_vcell14[0])), 116u },
+    { "Ibattery_synch", L9963E_REG_IBATTERY_SYNCH, L9963E_IBATTERY_SYNCH_RESET, L9963E_IBATTERY_SYNCH_WRITABLE_MSK, L9963E_IBATTERY_SYNCH_RLR_MSK, 0x00000uL, 0x3FFFFuL, s_fields_ibattery_synch, (uint8_t)(sizeof(s_fields_ibattery_synch) / sizeof(s_fields_ibattery_synch[0])), 116u },
+    { "Ibattery_calib", L9963E_REG_IBATTERY_CALIB, L9963E_IBATTERY_CALIB_RESET, L9963E_IBATTERY_CALIB_WRITABLE_MSK, L9963E_IBATTERY_CALIB_RLR_MSK, 0x3FFFFuL, 0x3FFFFuL, s_fields_ibattery_calib, (uint8_t)(sizeof(s_fields_ibattery_calib) / sizeof(s_fields_ibattery_calib[0])), 116u },
+    { "CoulCntrTime", L9963E_REG_COULCNTRTIME, L9963E_COULCNTRTIME_RESET, L9963E_COULCNTRTIME_WRITABLE_MSK, L9963E_COULCNTRTIME_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_coulcntrtime, (uint8_t)(sizeof(s_fields_coulcntrtime) / sizeof(s_fields_coulcntrtime[0])), 116u },
+    { "CoulCntr_msb", L9963E_REG_COULCNTR_MSB, L9963E_COULCNTR_MSB_RESET, L9963E_COULCNTR_MSB_WRITABLE_MSK, L9963E_COULCNTR_MSB_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_coulcntr_msb, (uint8_t)(sizeof(s_fields_coulcntr_msb) / sizeof(s_fields_coulcntr_msb[0])), 116u },
+    { "CoulCntr_lsb", L9963E_REG_COULCNTR_LSB, L9963E_COULCNTR_LSB_RESET, L9963E_COULCNTR_LSB_WRITABLE_MSK, L9963E_COULCNTR_LSB_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_coulcntr_lsb, (uint8_t)(sizeof(s_fields_coulcntr_lsb) / sizeof(s_fields_coulcntr_lsb[0])), 116u },
+    { "GPIO3_MEAS", L9963E_REG_GPIO3_MEAS, L9963E_GPIO3_MEAS_RESET, L9963E_GPIO3_MEAS_WRITABLE_MSK, L9963E_GPIO3_MEAS_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_gpio3_meas, (uint8_t)(sizeof(s_fields_gpio3_meas) / sizeof(s_fields_gpio3_meas[0])), 116u },
+    { "GPIO4_MEAS", L9963E_REG_GPIO4_MEAS, L9963E_GPIO4_MEAS_RESET, L9963E_GPIO4_MEAS_WRITABLE_MSK, L9963E_GPIO4_MEAS_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_gpio4_meas, (uint8_t)(sizeof(s_fields_gpio4_meas) / sizeof(s_fields_gpio4_meas[0])), 117u },
+    { "GPIO5_MEAS", L9963E_REG_GPIO5_MEAS, L9963E_GPIO5_MEAS_RESET, L9963E_GPIO5_MEAS_WRITABLE_MSK, L9963E_GPIO5_MEAS_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_gpio5_meas, (uint8_t)(sizeof(s_fields_gpio5_meas) / sizeof(s_fields_gpio5_meas[0])), 117u },
+    { "GPIO6_MEAS", L9963E_REG_GPIO6_MEAS, L9963E_GPIO6_MEAS_RESET, L9963E_GPIO6_MEAS_WRITABLE_MSK, L9963E_GPIO6_MEAS_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_gpio6_meas, (uint8_t)(sizeof(s_fields_gpio6_meas) / sizeof(s_fields_gpio6_meas[0])), 117u },
+    { "GPIO7_MEAS", L9963E_REG_GPIO7_MEAS, L9963E_GPIO7_MEAS_RESET, L9963E_GPIO7_MEAS_WRITABLE_MSK, L9963E_GPIO7_MEAS_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_gpio7_meas, (uint8_t)(sizeof(s_fields_gpio7_meas) / sizeof(s_fields_gpio7_meas[0])), 117u },
+    { "GPIO8_MEAS", L9963E_REG_GPIO8_MEAS, L9963E_GPIO8_MEAS_RESET, L9963E_GPIO8_MEAS_WRITABLE_MSK, L9963E_GPIO8_MEAS_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_gpio8_meas, (uint8_t)(sizeof(s_fields_gpio8_meas) / sizeof(s_fields_gpio8_meas[0])), 117u },
+    { "GPIO9_MEAS", L9963E_REG_GPIO9_MEAS, L9963E_GPIO9_MEAS_RESET, L9963E_GPIO9_MEAS_WRITABLE_MSK, L9963E_GPIO9_MEAS_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_gpio9_meas, (uint8_t)(sizeof(s_fields_gpio9_meas) / sizeof(s_fields_gpio9_meas[0])), 117u },
+    { "TempChip", L9963E_REG_TEMPCHIP, L9963E_TEMPCHIP_RESET, L9963E_TEMPCHIP_WRITABLE_MSK, L9963E_TEMPCHIP_RLR_MSK, 0x00000uL, 0x001FFuL, s_fields_tempchip, (uint8_t)(sizeof(s_fields_tempchip) / sizeof(s_fields_tempchip[0])), 117u },
+    { "Faults1", L9963E_REG_FAULTS1, L9963E_FAULTS1_RESET, L9963E_FAULTS1_WRITABLE_MSK, L9963E_FAULTS1_RLR_MSK, 0x00000uL, 0x03FF8uL, s_fields_faults1, (uint8_t)(sizeof(s_fields_faults1) / sizeof(s_fields_faults1[0])), 118u },
+    { "Faults2", L9963E_REG_FAULTS2, L9963E_FAULTS2_RESET, L9963E_FAULTS2_WRITABLE_MSK, L9963E_FAULTS2_RLR_MSK, 0x00000uL, 0x005EBuL, s_fields_faults2, (uint8_t)(sizeof(s_fields_faults2) / sizeof(s_fields_faults2[0])), 119u },
+    { "BAL_OPEN", L9963E_REG_BAL_OPEN, L9963E_BAL_OPEN_RESET, L9963E_BAL_OPEN_WRITABLE_MSK, L9963E_BAL_OPEN_RLR_MSK, 0x00000uL, 0x0FFFCuL, s_fields_bal_open, (uint8_t)(sizeof(s_fields_bal_open) / sizeof(s_fields_bal_open[0])), 119u },
+    { "BAL_SHORT", L9963E_REG_BAL_SHORT, L9963E_BAL_SHORT_RESET, L9963E_BAL_SHORT_WRITABLE_MSK, L9963E_BAL_SHORT_RLR_MSK, 0x00000uL, 0x0FFFCuL, s_fields_bal_short, (uint8_t)(sizeof(s_fields_bal_short) / sizeof(s_fields_bal_short[0])), 120u },
+    { "VSUMBATT", L9963E_REG_VSUMBATT, L9963E_VSUMBATT_RESET, L9963E_VSUMBATT_WRITABLE_MSK, L9963E_VSUMBATT_RLR_MSK, 0x00000uL, 0x3FFFFuL, s_fields_vsumbatt, (uint8_t)(sizeof(s_fields_vsumbatt) / sizeof(s_fields_vsumbatt[0])), 120u },
+    { "VBATTDIV", L9963E_REG_VBATTDIV, L9963E_VBATTDIV_RESET, L9963E_VBATTDIV_WRITABLE_MSK, L9963E_VBATTDIV_RLR_MSK, 0x00000uL, 0x3FFFFuL, s_fields_vbattdiv, (uint8_t)(sizeof(s_fields_vbattdiv) / sizeof(s_fields_vbattdiv[0])), 121u },
+    { "CELL_OPEN", L9963E_REG_CELL_OPEN, L9963E_CELL_OPEN_RESET, L9963E_CELL_OPEN_WRITABLE_MSK, L9963E_CELL_OPEN_RLR_MSK, 0x00000uL, 0x37FFFuL, s_fields_cell_open, (uint8_t)(sizeof(s_fields_cell_open) / sizeof(s_fields_cell_open[0])), 121u },
+    { "VCELL_UV", L9963E_REG_VCELL_UV, L9963E_VCELL_UV_RESET, L9963E_VCELL_UV_WRITABLE_MSK, L9963E_VCELL_UV_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell_uv, (uint8_t)(sizeof(s_fields_vcell_uv) / sizeof(s_fields_vcell_uv[0])), 121u },
+    { "VCELL_OV", L9963E_REG_VCELL_OV, L9963E_VCELL_OV_RESET, L9963E_VCELL_OV_WRITABLE_MSK, L9963E_VCELL_OV_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vcell_ov, (uint8_t)(sizeof(s_fields_vcell_ov) / sizeof(s_fields_vcell_ov[0])), 122u },
+    { "VGPIO_OT_UT", L9963E_REG_VGPIO_OT_UT, L9963E_VGPIO_OT_UT_RESET, L9963E_VGPIO_OT_UT_WRITABLE_MSK, L9963E_VGPIO_OT_UT_RLR_MSK, 0x00000uL, 0x03FFFuL, s_fields_vgpio_ot_ut, (uint8_t)(sizeof(s_fields_vgpio_ot_ut) / sizeof(s_fields_vgpio_ot_ut[0])), 122u },
+    { "VCELL_BAL_UV", L9963E_REG_VCELL_BAL_UV, L9963E_VCELL_BAL_UV_RESET, L9963E_VCELL_BAL_UV_WRITABLE_MSK, L9963E_VCELL_BAL_UV_RLR_MSK, 0x00000uL, 0x03FFFuL, s_fields_vcell_bal_uv, (uint8_t)(sizeof(s_fields_vcell_bal_uv) / sizeof(s_fields_vcell_bal_uv[0])), 123u },
+    { "GPIO_fastchg_OT", L9963E_REG_GPIO_FASTCHG_OT, L9963E_GPIO_FASTCHG_OT_RESET, L9963E_GPIO_FASTCHG_OT_WRITABLE_MSK, L9963E_GPIO_FASTCHG_OT_RLR_MSK, 0x00000uL, 0x03FFFuL, s_fields_gpio_fastchg_ot, (uint8_t)(sizeof(s_fields_gpio_fastchg_ot) / sizeof(s_fields_gpio_fastchg_ot[0])), 123u },
+    { "MUX_BIST_FAIL", L9963E_REG_MUX_BIST_FAIL, L9963E_MUX_BIST_FAIL_RESET, L9963E_MUX_BIST_FAIL_WRITABLE_MSK, L9963E_MUX_BIST_FAIL_RLR_MSK, 0x00000uL, 0x07FFFuL, s_fields_mux_bist_fail, (uint8_t)(sizeof(s_fields_mux_bist_fail) / sizeof(s_fields_mux_bist_fail[0])), 124u },
+    { "BIST_COMP", L9963E_REG_BIST_COMP, L9963E_BIST_COMP_RESET, L9963E_BIST_COMP_WRITABLE_MSK, L9963E_BIST_COMP_RLR_MSK, 0x00000uL, 0x3FFFFuL, s_fields_bist_comp, (uint8_t)(sizeof(s_fields_bist_comp) / sizeof(s_fields_bist_comp[0])), 124u },
+    { "OPEN_BIST_FAIL", L9963E_REG_OPEN_BIST_FAIL, L9963E_OPEN_BIST_FAIL_RESET, L9963E_OPEN_BIST_FAIL_WRITABLE_MSK, L9963E_OPEN_BIST_FAIL_RLR_MSK, 0x00000uL, 0x03FFFuL, s_fields_open_bist_fail, (uint8_t)(sizeof(s_fields_open_bist_fail) / sizeof(s_fields_open_bist_fail[0])), 125u },
+    { "GPIO_BIST_FAIL", L9963E_REG_GPIO_BIST_FAIL, L9963E_GPIO_BIST_FAIL_RESET, L9963E_GPIO_BIST_FAIL_WRITABLE_MSK, L9963E_GPIO_BIST_FAIL_RLR_MSK, 0x00000uL, 0x3F8FFuL, s_fields_gpio_bist_fail, (uint8_t)(sizeof(s_fields_gpio_bist_fail) / sizeof(s_fields_gpio_bist_fail[0])), 125u },
+    { "VTREF", L9963E_REG_VTREF, L9963E_VTREF_RESET, L9963E_VTREF_WRITABLE_MSK, L9963E_VTREF_RLR_MSK, 0x00000uL, 0x1FFFFuL, s_fields_vtref, (uint8_t)(sizeof(s_fields_vtref) / sizeof(s_fields_vtref[0])), 125u },
+    { "NVM_WR_1", L9963E_REG_NVM_WR_1, L9963E_NVM_WR_1_RESET, L9963E_NVM_WR_1_WRITABLE_MSK, L9963E_NVM_WR_1_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_nvm_wr_1, (uint8_t)(sizeof(s_fields_nvm_wr_1) / sizeof(s_fields_nvm_wr_1[0])), 125u },
+    { "NVM_WR_2", L9963E_REG_NVM_WR_2, L9963E_NVM_WR_2_RESET, L9963E_NVM_WR_2_WRITABLE_MSK, L9963E_NVM_WR_2_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_nvm_wr_2, (uint8_t)(sizeof(s_fields_nvm_wr_2) / sizeof(s_fields_nvm_wr_2[0])), 126u },
+    { "NVM_WR_3", L9963E_REG_NVM_WR_3, L9963E_NVM_WR_3_RESET, L9963E_NVM_WR_3_WRITABLE_MSK, L9963E_NVM_WR_3_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_nvm_wr_3, (uint8_t)(sizeof(s_fields_nvm_wr_3) / sizeof(s_fields_nvm_wr_3[0])), 126u },
+    { "NVM_WR_4", L9963E_REG_NVM_WR_4, L9963E_NVM_WR_4_RESET, L9963E_NVM_WR_4_WRITABLE_MSK, L9963E_NVM_WR_4_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_nvm_wr_4, (uint8_t)(sizeof(s_fields_nvm_wr_4) / sizeof(s_fields_nvm_wr_4[0])), 126u },
+    { "NVM_WR_5", L9963E_REG_NVM_WR_5, L9963E_NVM_WR_5_RESET, L9963E_NVM_WR_5_WRITABLE_MSK, L9963E_NVM_WR_5_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_nvm_wr_5, (uint8_t)(sizeof(s_fields_nvm_wr_5) / sizeof(s_fields_nvm_wr_5[0])), 126u },
+    { "NVM_WR_6", L9963E_REG_NVM_WR_6, L9963E_NVM_WR_6_RESET, L9963E_NVM_WR_6_WRITABLE_MSK, L9963E_NVM_WR_6_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_nvm_wr_6, (uint8_t)(sizeof(s_fields_nvm_wr_6) / sizeof(s_fields_nvm_wr_6[0])), 126u },
+    { "NVM_WR_7", L9963E_REG_NVM_WR_7, L9963E_NVM_WR_7_RESET, L9963E_NVM_WR_7_WRITABLE_MSK, L9963E_NVM_WR_7_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_nvm_wr_7, (uint8_t)(sizeof(s_fields_nvm_wr_7) / sizeof(s_fields_nvm_wr_7[0])), 126u },
+    { "NVM_RD_1", L9963E_REG_NVM_RD_1, L9963E_NVM_RD_1_RESET, L9963E_NVM_RD_1_WRITABLE_MSK, L9963E_NVM_RD_1_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_nvm_rd_1, (uint8_t)(sizeof(s_fields_nvm_rd_1) / sizeof(s_fields_nvm_rd_1[0])), 126u },
+    { "NVM_RD_2", L9963E_REG_NVM_RD_2, L9963E_NVM_RD_2_RESET, L9963E_NVM_RD_2_WRITABLE_MSK, L9963E_NVM_RD_2_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_nvm_rd_2, (uint8_t)(sizeof(s_fields_nvm_rd_2) / sizeof(s_fields_nvm_rd_2[0])), 126u },
+    { "NVM_RD_3", L9963E_REG_NVM_RD_3, L9963E_NVM_RD_3_RESET, L9963E_NVM_RD_3_WRITABLE_MSK, L9963E_NVM_RD_3_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_nvm_rd_3, (uint8_t)(sizeof(s_fields_nvm_rd_3) / sizeof(s_fields_nvm_rd_3[0])), 126u },
+    { "NVM_RD_4", L9963E_REG_NVM_RD_4, L9963E_NVM_RD_4_RESET, L9963E_NVM_RD_4_WRITABLE_MSK, L9963E_NVM_RD_4_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_nvm_rd_4, (uint8_t)(sizeof(s_fields_nvm_rd_4) / sizeof(s_fields_nvm_rd_4[0])), 127u },
+    { "NVM_RD_5", L9963E_REG_NVM_RD_5, L9963E_NVM_RD_5_RESET, L9963E_NVM_RD_5_WRITABLE_MSK, L9963E_NVM_RD_5_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_nvm_rd_5, (uint8_t)(sizeof(s_fields_nvm_rd_5) / sizeof(s_fields_nvm_rd_5[0])), 127u },
+    { "NVM_RD_6", L9963E_REG_NVM_RD_6, L9963E_NVM_RD_6_RESET, L9963E_NVM_RD_6_WRITABLE_MSK, L9963E_NVM_RD_6_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_nvm_rd_6, (uint8_t)(sizeof(s_fields_nvm_rd_6) / sizeof(s_fields_nvm_rd_6[0])), 127u },
+    { "NVM_RD_7", L9963E_REG_NVM_RD_7, L9963E_NVM_RD_7_RESET, L9963E_NVM_RD_7_WRITABLE_MSK, L9963E_NVM_RD_7_RLR_MSK, 0x00000uL, 0x0FFFFuL, s_fields_nvm_rd_7, (uint8_t)(sizeof(s_fields_nvm_rd_7) / sizeof(s_fields_nvm_rd_7[0])), 127u },
+    { "NVM_CMD_CNTR", L9963E_REG_NVM_CMD_CNTR, L9963E_NVM_CMD_CNTR_RESET, L9963E_NVM_CMD_CNTR_WRITABLE_MSK, L9963E_NVM_CMD_CNTR_RLR_MSK, 0x00000uL, 0x00FFFuL, s_fields_nvm_cmd_cntr, (uint8_t)(sizeof(s_fields_nvm_cmd_cntr) / sizeof(s_fields_nvm_cmd_cntr[0])), 127u },
+    { "NVM_UNLCK_PRG", L9963E_REG_NVM_UNLCK_PRG, L9963E_NVM_UNLCK_PRG_RESET, L9963E_NVM_UNLCK_PRG_WRITABLE_MSK, L9963E_NVM_UNLCK_PRG_RLR_MSK, 0x00000uL, 0x3FFFFuL, s_fields_nvm_unlck_prg, (uint8_t)(sizeof(s_fields_nvm_unlck_prg) / sizeof(s_fields_nvm_unlck_prg[0])), 127u },
 };
 
 #endif /* L9963E_ENABLE_REG_META */

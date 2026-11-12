@@ -40,10 +40,21 @@ typedef struct {
     uint32_t writable_msk;             /**< bits with access RW or WO */
     uint32_t rlr_msk;                  /**< latched bits cleared on read */
     uint32_t undefined_msk;            /**< bits with undefined reset value */
+    uint32_t main_por_msk;             /**< bits reset by POR main (reset source B, e.g. on wake-up) */
     const l9963e_field_meta_t *fields; /**< field list, MSB first */
     uint8_t n_fields;                  /**< number of entries in @ref fields */
     uint8_t ds_page;                   /**< page in DS13636 Rev 12 */
 } l9963e_reg_meta_t;
+
+/** Access masks of one register (always available, independent of L9963E_ENABLE_REG_META). */
+typedef struct {
+    uint32_t rw_msk;  /**< read/write bits (persistent configuration) */
+    uint32_t wo_msk;  /**< write-only bits (commands such as SOC, SW_RST) */
+    uint32_t rlr_msk; /**< latched bits cleared on read */
+} l9963e_reg_access_t;
+
+/** Access masks indexed by register address (index 0 is unused). */
+extern const l9963e_reg_access_t l9963e_reg_access[L9963E_REG_ADDR_MAX + 1u];
 
 #if L9963E_ENABLE_REG_META
 /** Metadata of all registers, ordered by address. */

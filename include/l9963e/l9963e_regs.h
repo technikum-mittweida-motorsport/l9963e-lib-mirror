@@ -13,6 +13,7 @@
  *   L9963E_<REG>_RESET          reset value (undefined bits read as 0)
  *   L9963E_<REG>_WRITABLE_MSK   bits with access RW/WO
  *   L9963E_<REG>_RLR_MSK        latched bits cleared on read
+ *   L9963E_<REG>_WO_MSK         write-only bits (commands, read back as 0)
  * Use L9963E_FIELD_GET()/L9963E_FIELD_SET() from l9963e_types.h to access fields;
  * no C bit-fields are used, so the header is endian- and compiler-independent.
  */
@@ -119,6 +120,7 @@
 #define L9963E_DEV_GEN_CFG_RESET          (0x00040uL)
 #define L9963E_DEV_GEN_CFG_WRITABLE_MSK   (0x3FF7FuL)
 #define L9963E_DEV_GEN_CFG_RLR_MSK        (0x00000uL)
+#define L9963E_DEV_GEN_CFG_WO_MSK         (0x00000uL)
 /** RW: All 0s → No address (Init state) X → Dev ID of SPI Protocol (L9963E SPI Protocol Details) */
 #define L9963E_DEV_GEN_CFG_CHIP_ID_POS   (13u)
 #define L9963E_DEV_GEN_CFG_CHIP_ID_WIDTH (5u)
@@ -160,6 +162,7 @@
 #define L9963E_FASTCH_BALUV_RESET          (0x00000uL)
 #define L9963E_FASTCH_BALUV_WRITABLE_MSK   (0x3FFFFuL)
 #define L9963E_FASTCH_BALUV_RLR_MSK        (0x00000uL)
+#define L9963E_FASTCH_BALUV_WO_MSK         (0x00000uL)
 /** RW: Configures the communication timeout See Table 11 */
 #define L9963E_FASTCH_BALUV_COMMTIMEOUT_POS   (16u)
 #define L9963E_FASTCH_BALUV_COMMTIMEOUT_WIDTH (2u)
@@ -177,6 +180,7 @@
 #define L9963E_BAL_1_RESET          (0x00000uL)
 #define L9963E_BAL_1_WRITABLE_MSK   (0x3C000uL)
 #define L9963E_BAL_1_RLR_MSK        (0x00000uL)
+#define L9963E_BAL_1_WO_MSK         (0x00000uL)
 /** RW: 0 → Communication timeout enabled 1 → Communication timeout disabled */
 #define L9963E_BAL_1_COMM_TIMEOUT_DIS_POS   (17u)
 #define L9963E_BAL_1_COMM_TIMEOUT_DIS_WIDTH (1u)
@@ -206,6 +210,7 @@
 #define L9963E_BAL_2_RESET          (0x10000uL)
 #define L9963E_BAL_2_WRITABLE_MSK   (0x3FF7FuL)
 #define L9963E_BAL_2_RLR_MSK        (0x00000uL)
+#define L9963E_BAL_2_WO_MSK         (0x00000uL)
 /** RW: 01 → Manual balancing 10 → Timed balancing Others → No effect */
 #define L9963E_BAL_2_BALMODE_POS   (16u)
 #define L9963E_BAL_2_BALMODE_WIDTH (2u)
@@ -227,6 +232,7 @@
 #define L9963E_BAL_3_RESET          (0x00000uL)
 #define L9963E_BAL_3_WRITABLE_MSK   (0x1FF7FuL)
 #define L9963E_BAL_3_RLR_MSK        (0x00000uL)
+#define L9963E_BAL_3_WO_MSK         (0x00000uL)
 /** RO: 0 → First powerup not properly done 1 → First powerup ended successfully */
 #define L9963E_BAL_3_FIRST_WUP_DONE_POS   (17u)
 #define L9963E_BAL_3_FIRST_WUP_DONE_WIDTH (1u)
@@ -252,6 +258,7 @@
 #define L9963E_BAL_4_RESET          (0x00000uL)
 #define L9963E_BAL_4_WRITABLE_MSK   (0x27F7FuL)
 #define L9963E_BAL_4_RLR_MSK        (0x00000uL)
+#define L9963E_BAL_4_WO_MSK         (0x00000uL)
 /** RW: 0 → Main oscillator monitor disabled 1 → Main oscillator monitor enabled */
 #define L9963E_BAL_4_CLK_MON_EN_POS   (17u)
 #define L9963E_BAL_4_CLK_MON_EN_WIDTH (1u)
@@ -273,6 +280,7 @@
 #define L9963E_BAL_5_RESET          (0x00000uL)
 #define L9963E_BAL_5_WRITABLE_MSK   (0x37F7FuL)
 #define L9963E_BAL_5_RLR_MSK        (0x00000uL)
+#define L9963E_BAL_5_WO_MSK         (0x00000uL)
 /** RW: 0 → Transceiver mode not forced by MCU 1 → Transceiver mode forced by MCU */
 #define L9963E_BAL_5_TRANSCEIVER_ON_BY_UP_POS   (17u)
 #define L9963E_BAL_5_TRANSCEIVER_ON_BY_UP_WIDTH (1u)
@@ -294,6 +302,7 @@
 #define L9963E_BAL_6_RESET          (0x00000uL)
 #define L9963E_BAL_6_WRITABLE_MSK   (0x07F7FuL)
 #define L9963E_BAL_6_RLR_MSK        (0x00000uL)
+#define L9963E_BAL_6_WO_MSK         (0x00000uL)
 /** RW: Timed balancing threshold for cell 6 */
 #define L9963E_BAL_6_THRTIMEDBALCELL6_POS   (8u)
 #define L9963E_BAL_6_THRTIMEDBALCELL6_WIDTH (7u)
@@ -307,6 +316,7 @@
 #define L9963E_BAL_7_RESET          (0x00000uL)
 #define L9963E_BAL_7_WRITABLE_MSK   (0x07F7FuL)
 #define L9963E_BAL_7_RLR_MSK        (0x00000uL)
+#define L9963E_BAL_7_WO_MSK         (0x00000uL)
 /** RW: Timed balancing threshold for cell 4 */
 #define L9963E_BAL_7_THRTIMEDBALCELL4_POS   (8u)
 #define L9963E_BAL_7_THRTIMEDBALCELL4_WIDTH (7u)
@@ -320,6 +330,7 @@
 #define L9963E_BAL_8_RESET          (0x00000uL)
 #define L9963E_BAL_8_WRITABLE_MSK   (0x07F7FuL)
 #define L9963E_BAL_8_RLR_MSK        (0x00000uL)
+#define L9963E_BAL_8_WO_MSK         (0x00000uL)
 /** RW: Timed balancing threshold for cell 2 */
 #define L9963E_BAL_8_THRTIMEDBALCELL2_POS   (8u)
 #define L9963E_BAL_8_THRTIMEDBALCELL2_WIDTH (7u)
@@ -333,6 +344,7 @@
 #define L9963E_VCELL_THRESH_UV_OV_RESET          (0x00000uL)
 #define L9963E_VCELL_THRESH_UV_OV_WRITABLE_MSK   (0x0FFFFuL)
 #define L9963E_VCELL_THRESH_UV_OV_RLR_MSK        (0x00000uL)
+#define L9963E_VCELL_THRESH_UV_OV_WO_MSK         (0x00000uL)
 /** RW: Determines cell overvoltage threshold Cell Voltage ADC electrical See Table 39 */
 #define L9963E_VCELL_THRESH_UV_OV_THRESHVCELLOV_POS   (8u)
 #define L9963E_VCELL_THRESH_UV_OV_THRESHVCELLOV_WIDTH (8u)
@@ -346,6 +358,7 @@
 #define L9963E_VBATT_SUM_TH_RESET          (0x00000uL)
 #define L9963E_VBATT_SUM_TH_WRITABLE_MSK   (0x0FFFFuL)
 #define L9963E_VBATT_SUM_TH_RLR_MSK        (0x00000uL)
+#define L9963E_VBATT_SUM_TH_WO_MSK         (0x00000uL)
 /** RW: Determines battery stack overvoltage threshold See Table 40 */
 #define L9963E_VBATT_SUM_TH_VBATT_SUM_OV_TH_POS   (8u)
 #define L9963E_VBATT_SUM_TH_VBATT_SUM_OV_TH_WIDTH (8u)
@@ -359,6 +372,7 @@
 #define L9963E_ADCV_CONV_RESET          (0x00000uL)
 #define L9963E_ADCV_CONV_WRITABLE_MSK   (0x2AFFFuL)
 #define L9963E_ADCV_CONV_RLR_MSK        (0x14000uL)
+#define L9963E_ADCV_CONV_WO_MSK         (0x081F0uL)
 /** RW: 0 → Cell open diagnostics executed during Cx open check 1 → ADC Cross check executed during Cx open check */
 #define L9963E_ADCV_CONV_ADC_CROSS_CHECK_POS   (17u)
 #define L9963E_ADCV_CONV_ADC_CROSS_CHECK_WIDTH (1u)
@@ -420,6 +434,7 @@
 #define L9963E_NCYCLE_PROG_1_RESET          (0x00020uL)
 #define L9963E_NCYCLE_PROG_1_WRITABLE_MSK   (0x3FFFEuL)
 #define L9963E_NCYCLE_PROG_1_RLR_MSK        (0x00000uL)
+#define L9963E_NCYCLE_PROG_1_WO_MSK         (0x00000uL)
 /** RW: 00 → No settling time 01 → 175 μs settling time 10 → 350 μs settling time 11 → 700 μs settling time */
 #define L9963E_NCYCLE_PROG_1_T_CELL_SET_POS   (16u)
 #define L9963E_NCYCLE_PROG_1_T_CELL_SET_WIDTH (2u)
@@ -465,6 +480,7 @@
 #define L9963E_NCYCLE_PROG_2_RESET          (0x00000uL)
 #define L9963E_NCYCLE_PROG_2_WRITABLE_MSK   (0x3FDFFuL)
 #define L9963E_NCYCLE_PROG_2_RLR_MSK        (0x00000uL)
+#define L9963E_NCYCLE_PROG_2_WO_MSK         (0x00000uL)
 /** RW: 0 → VTREF regulator disabled 1 → VTREF regulator enabled */
 #define L9963E_NCYCLE_PROG_2_VTREF_EN_POS   (17u)
 #define L9963E_NCYCLE_PROG_2_VTREF_EN_WIDTH (1u)
@@ -498,6 +514,7 @@
 #define L9963E_BALCELL14_7ACT_RESET          (0x05555uL)
 #define L9963E_BALCELL14_7ACT_WRITABLE_MSK   (0x0FFFFuL)
 #define L9963E_BALCELL14_7ACT_RLR_MSK        (0x00000uL)
+#define L9963E_BALCELL14_7ACT_WO_MSK         (0x00000uL)
 /** RW: 10 → Balancing enabled Others → Balancing disabled */
 #define L9963E_BALCELL14_7ACT_BAL14_POS   (14u)
 #define L9963E_BALCELL14_7ACT_BAL14_WIDTH (2u)
@@ -535,6 +552,7 @@
 #define L9963E_BALCELL6_1ACT_RESET          (0x05550uL)
 #define L9963E_BALCELL6_1ACT_WRITABLE_MSK   (0x0FFF0uL)
 #define L9963E_BALCELL6_1ACT_RLR_MSK        (0x00000uL)
+#define L9963E_BALCELL6_1ACT_WO_MSK         (0x00000uL)
 /** RW: 10 → Balancing enabled Others → Balancing disabled */
 #define L9963E_BALCELL6_1ACT_BAL6_POS   (14u)
 #define L9963E_BALCELL6_1ACT_BAL6_WIDTH (2u)
@@ -572,6 +590,7 @@
 #define L9963E_FSM_RESET          (0x00000uL)
 #define L9963E_FSM_WRITABLE_MSK   (0x0F000uL)
 #define L9963E_FSM_RLR_MSK        (0x00000uL)
+#define L9963E_FSM_WO_MSK         (0x0F000uL)
 /** WO: 10 → Triggers software reset Others → No effect */
 #define L9963E_FSM_SW_RST_POS   (14u)
 #define L9963E_FSM_SW_RST_WIDTH (2u)
@@ -609,6 +628,7 @@
 #define L9963E_GPOXON_AND_GPI93_RESET          (0x00000uL)
 #define L9963E_GPOXON_AND_GPI93_WRITABLE_MSK   (0x3F800uL)
 #define L9963E_GPOXON_AND_GPI93_RLR_MSK        (0x00000uL)
+#define L9963E_GPOXON_AND_GPI93_WO_MSK         (0x00000uL)
 /** RW: 0 → GPIO forced low 1 → GPIO forced high */
 #define L9963E_GPOXON_AND_GPI93_GPO9ON_POS   (17u)
 #define L9963E_GPOXON_AND_GPI93_GPO9ON_WIDTH (1u)
@@ -670,6 +690,7 @@
 #define L9963E_GPIO9_3_CONF_RESET          (0x0A000uL)
 #define L9963E_GPIO9_3_CONF_WRITABLE_MSK   (0x3FFF8uL)
 #define L9963E_GPIO9_3_CONF_RLR_MSK        (0x00000uL)
+#define L9963E_GPIO9_3_CONF_WO_MSK         (0x00000uL)
 /** RW: 00 → Analog input 01 → Not to be used 10 → Digital input 11 → Digital output */
 #define L9963E_GPIO9_3_CONF_GPIO9_CONFIG_POS   (16u)
 #define L9963E_GPIO9_3_CONF_GPIO9_CONFIG_WIDTH (2u)
@@ -707,6 +728,7 @@
 #define L9963E_GPIO3_THR_RESET          (0x00000uL)
 #define L9963E_GPIO3_THR_WRITABLE_MSK   (0x3FFFFuL)
 #define L9963E_GPIO3_THR_RLR_MSK        (0x00000uL)
+#define L9963E_GPIO3_THR_WO_MSK         (0x00000uL)
 /** RW: Determines GPIO3 overtemperature threshold See Table 48 */
 #define L9963E_GPIO3_THR_GPIO3_OT_TH_POS   (9u)
 #define L9963E_GPIO3_THR_GPIO3_OT_TH_WIDTH (9u)
@@ -720,6 +742,7 @@
 #define L9963E_GPIO4_THR_RESET          (0x00000uL)
 #define L9963E_GPIO4_THR_WRITABLE_MSK   (0x3FFFFuL)
 #define L9963E_GPIO4_THR_RLR_MSK        (0x00000uL)
+#define L9963E_GPIO4_THR_WO_MSK         (0x00000uL)
 /** RW: Determines GPIO4 overtemperature threshold See Table 48 */
 #define L9963E_GPIO4_THR_GPIO4_OT_TH_POS   (9u)
 #define L9963E_GPIO4_THR_GPIO4_OT_TH_WIDTH (9u)
@@ -733,6 +756,7 @@
 #define L9963E_GPIO5_THR_RESET          (0x00000uL)
 #define L9963E_GPIO5_THR_WRITABLE_MSK   (0x3FFFFuL)
 #define L9963E_GPIO5_THR_RLR_MSK        (0x00000uL)
+#define L9963E_GPIO5_THR_WO_MSK         (0x00000uL)
 /** RW: Determines GPIO5 overtemperature threshold See Table 48 */
 #define L9963E_GPIO5_THR_GPIO5_OT_TH_POS   (9u)
 #define L9963E_GPIO5_THR_GPIO5_OT_TH_WIDTH (9u)
@@ -746,6 +770,7 @@
 #define L9963E_GPIO6_THR_RESET          (0x00000uL)
 #define L9963E_GPIO6_THR_WRITABLE_MSK   (0x3FFFFuL)
 #define L9963E_GPIO6_THR_RLR_MSK        (0x00000uL)
+#define L9963E_GPIO6_THR_WO_MSK         (0x00000uL)
 /** RW: Determines GPIO6 overtemperature threshold See Table 48 */
 #define L9963E_GPIO6_THR_GPIO6_OT_TH_POS   (9u)
 #define L9963E_GPIO6_THR_GPIO6_OT_TH_WIDTH (9u)
@@ -759,6 +784,7 @@
 #define L9963E_GPIO7_THR_RESET          (0x00000uL)
 #define L9963E_GPIO7_THR_WRITABLE_MSK   (0x3FFFFuL)
 #define L9963E_GPIO7_THR_RLR_MSK        (0x00000uL)
+#define L9963E_GPIO7_THR_WO_MSK         (0x00000uL)
 /** RW: Determines GPIO7 overtemperature threshold See Table 48 */
 #define L9963E_GPIO7_THR_GPIO7_OT_TH_POS   (9u)
 #define L9963E_GPIO7_THR_GPIO7_OT_TH_WIDTH (9u)
@@ -772,6 +798,7 @@
 #define L9963E_GPIO8_THR_RESET          (0x00000uL)
 #define L9963E_GPIO8_THR_WRITABLE_MSK   (0x3FFFFuL)
 #define L9963E_GPIO8_THR_RLR_MSK        (0x00000uL)
+#define L9963E_GPIO8_THR_WO_MSK         (0x00000uL)
 /** RW: Determines GPIO8 overtemperature threshold See Table 48 */
 #define L9963E_GPIO8_THR_GPIO8_OT_TH_POS   (9u)
 #define L9963E_GPIO8_THR_GPIO8_OT_TH_WIDTH (9u)
@@ -785,6 +812,7 @@
 #define L9963E_GPIO9_THR_RESET          (0x00000uL)
 #define L9963E_GPIO9_THR_WRITABLE_MSK   (0x3FFFFuL)
 #define L9963E_GPIO9_THR_RLR_MSK        (0x00000uL)
+#define L9963E_GPIO9_THR_WO_MSK         (0x00000uL)
 /** RW: Determines GPIO9 overtemperature threshold See Table 48 */
 #define L9963E_GPIO9_THR_GPIO9_OT_TH_POS   (9u)
 #define L9963E_GPIO9_THR_GPIO9_OT_TH_WIDTH (9u)
@@ -798,6 +826,7 @@
 #define L9963E_VCELLS_EN_RESET          (0x00000uL)
 #define L9963E_VCELLS_EN_WRITABLE_MSK   (0x03FFFuL)
 #define L9963E_VCELLS_EN_RLR_MSK        (0x00000uL)
+#define L9963E_VCELLS_EN_WO_MSK         (0x00000uL)
 /** RW: 0 → Cell disabled 1 → Cell enabled */
 #define L9963E_VCELLS_EN_VCELL14_EN_POS   (13u)
 #define L9963E_VCELLS_EN_VCELL14_EN_WIDTH (1u)
@@ -859,6 +888,7 @@
 #define L9963E_FAULTMASK_RESET          (0x00000uL)
 #define L9963E_FAULTMASK_WRITABLE_MSK   (0x03FFFuL)
 #define L9963E_FAULTMASK_RLR_MSK        (0x00000uL)
+#define L9963E_FAULTMASK_WO_MSK         (0x00000uL)
 /** RW: 0 → Balancing undervoltage not masked 1 → Balancing undervoltage masked */
 #define L9963E_FAULTMASK_VCELL14_BAL_UV_MSK_POS   (13u)
 #define L9963E_FAULTMASK_VCELL14_BAL_UV_MSK_WIDTH (1u)
@@ -920,6 +950,7 @@
 #define L9963E_FAULTMASK2_RESET          (0x00000uL)
 #define L9963E_FAULTMASK2_WRITABLE_MSK   (0x0AA7FuL)
 #define L9963E_FAULTMASK2_RLR_MSK        (0x00400uL)
+#define L9963E_FAULTMASK2_WO_MSK         (0x00000uL)
 /** RO: 0 → NVM not downloaded 1 → NVM downloaded */
 #define L9963E_FAULTMASK2_EEPROM_DWNLD_DONE_POS   (17u)
 #define L9963E_FAULTMASK2_EEPROM_DWNLD_DONE_WIDTH (1u)
@@ -997,6 +1028,7 @@
 #define L9963E_CSA_THRESH_NORM_RESET          (0x00000uL)
 #define L9963E_CSA_THRESH_NORM_WRITABLE_MSK   (0x3FFFFuL)
 #define L9963E_CSA_THRESH_NORM_RLR_MSK        (0x00000uL)
+#define L9963E_CSA_THRESH_NORM_WO_MSK         (0x00000uL)
 /** RW: Determines the CSA overcurrent threshold in Normal state See Table 41 */
 #define L9963E_CSA_THRESH_NORM_ADC_OVC_CURR_THRESHOLD_NORM_POS   (0u)
 #define L9963E_CSA_THRESH_NORM_ADC_OVC_CURR_THRESHOLD_NORM_WIDTH (18u)
@@ -1006,6 +1038,7 @@
 #define L9963E_CSA_GPIO_MSK_RESET          (0x00000uL)
 #define L9963E_CSA_GPIO_MSK_WRITABLE_MSK   (0x3FC7FuL)
 #define L9963E_CSA_GPIO_MSK_RLR_MSK        (0x00300uL)
+#define L9963E_CSA_GPIO_MSK_WO_MSK         (0x00000uL)
 /** RW: Determines the CSA overcurrent threshold in Cyclic wake up state See Table 41 */
 #define L9963E_CSA_GPIO_MSK_ADC_OVC_CURR_THRESHOLD_SLEEP_POS   (13u)
 #define L9963E_CSA_GPIO_MSK_ADC_OVC_CURR_THRESHOLD_SLEEP_WIDTH (5u)
@@ -1063,6 +1096,7 @@
 #define L9963E_VCELL1_RESET          (0x00000uL)
 #define L9963E_VCELL1_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL1_RLR_MSK        (0x10000uL)
+#define L9963E_VCELL1_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VCELL1_D_RDY_VCELL1_POS   (16u)
 #define L9963E_VCELL1_D_RDY_VCELL1_WIDTH (1u)
@@ -1076,6 +1110,7 @@
 #define L9963E_VCELL2_RESET          (0x00000uL)
 #define L9963E_VCELL2_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL2_RLR_MSK        (0x10000uL)
+#define L9963E_VCELL2_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VCELL2_D_RDY_VCELL2_POS   (16u)
 #define L9963E_VCELL2_D_RDY_VCELL2_WIDTH (1u)
@@ -1089,6 +1124,7 @@
 #define L9963E_VCELL3_RESET          (0x00000uL)
 #define L9963E_VCELL3_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL3_RLR_MSK        (0x10000uL)
+#define L9963E_VCELL3_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VCELL3_D_RDY_VCELL3_POS   (16u)
 #define L9963E_VCELL3_D_RDY_VCELL3_WIDTH (1u)
@@ -1102,6 +1138,7 @@
 #define L9963E_VCELL4_RESET          (0x00000uL)
 #define L9963E_VCELL4_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL4_RLR_MSK        (0x10000uL)
+#define L9963E_VCELL4_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VCELL4_D_RDY_VCELL4_POS   (16u)
 #define L9963E_VCELL4_D_RDY_VCELL4_WIDTH (1u)
@@ -1115,6 +1152,7 @@
 #define L9963E_VCELL5_RESET          (0x00000uL)
 #define L9963E_VCELL5_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL5_RLR_MSK        (0x10000uL)
+#define L9963E_VCELL5_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VCELL5_D_RDY_VCELL5_POS   (16u)
 #define L9963E_VCELL5_D_RDY_VCELL5_WIDTH (1u)
@@ -1128,6 +1166,7 @@
 #define L9963E_VCELL6_RESET          (0x00000uL)
 #define L9963E_VCELL6_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL6_RLR_MSK        (0x10000uL)
+#define L9963E_VCELL6_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VCELL6_D_RDY_VCELL6_POS   (16u)
 #define L9963E_VCELL6_D_RDY_VCELL6_WIDTH (1u)
@@ -1141,6 +1180,7 @@
 #define L9963E_VCELL7_RESET          (0x00000uL)
 #define L9963E_VCELL7_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL7_RLR_MSK        (0x10000uL)
+#define L9963E_VCELL7_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VCELL7_D_RDY_VCELL7_POS   (16u)
 #define L9963E_VCELL7_D_RDY_VCELL7_WIDTH (1u)
@@ -1154,6 +1194,7 @@
 #define L9963E_VCELL8_RESET          (0x00000uL)
 #define L9963E_VCELL8_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL8_RLR_MSK        (0x10000uL)
+#define L9963E_VCELL8_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VCELL8_D_RDY_VCELL8_POS   (16u)
 #define L9963E_VCELL8_D_RDY_VCELL8_WIDTH (1u)
@@ -1167,6 +1208,7 @@
 #define L9963E_VCELL9_RESET          (0x00000uL)
 #define L9963E_VCELL9_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL9_RLR_MSK        (0x10000uL)
+#define L9963E_VCELL9_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VCELL9_D_RDY_VCELL9_POS   (16u)
 #define L9963E_VCELL9_D_RDY_VCELL9_WIDTH (1u)
@@ -1180,6 +1222,7 @@
 #define L9963E_VCELL10_RESET          (0x00000uL)
 #define L9963E_VCELL10_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL10_RLR_MSK        (0x10000uL)
+#define L9963E_VCELL10_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VCELL10_D_RDY_VCELL10_POS   (16u)
 #define L9963E_VCELL10_D_RDY_VCELL10_WIDTH (1u)
@@ -1193,6 +1236,7 @@
 #define L9963E_VCELL11_RESET          (0x00000uL)
 #define L9963E_VCELL11_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL11_RLR_MSK        (0x10000uL)
+#define L9963E_VCELL11_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VCELL11_D_RDY_VCELL11_POS   (16u)
 #define L9963E_VCELL11_D_RDY_VCELL11_WIDTH (1u)
@@ -1206,6 +1250,7 @@
 #define L9963E_VCELL12_RESET          (0x00000uL)
 #define L9963E_VCELL12_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL12_RLR_MSK        (0x10000uL)
+#define L9963E_VCELL12_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VCELL12_D_RDY_VCELL12_POS   (16u)
 #define L9963E_VCELL12_D_RDY_VCELL12_WIDTH (1u)
@@ -1219,6 +1264,7 @@
 #define L9963E_VCELL13_RESET          (0x00000uL)
 #define L9963E_VCELL13_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL13_RLR_MSK        (0x10000uL)
+#define L9963E_VCELL13_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VCELL13_D_RDY_VCELL13_POS   (16u)
 #define L9963E_VCELL13_D_RDY_VCELL13_WIDTH (1u)
@@ -1232,6 +1278,7 @@
 #define L9963E_VCELL14_RESET          (0x00000uL)
 #define L9963E_VCELL14_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL14_RLR_MSK        (0x10000uL)
+#define L9963E_VCELL14_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VCELL14_D_RDY_VCELL14_POS   (16u)
 #define L9963E_VCELL14_D_RDY_VCELL14_WIDTH (1u)
@@ -1245,6 +1292,7 @@
 #define L9963E_IBATTERY_SYNCH_RESET          (0x00000uL)
 #define L9963E_IBATTERY_SYNCH_WRITABLE_MSK   (0x00000uL)
 #define L9963E_IBATTERY_SYNCH_RLR_MSK        (0x00000uL)
+#define L9963E_IBATTERY_SYNCH_WO_MSK         (0x00000uL)
 /** RO: Pack current sample synchronized with last on-demand conversion */
 #define L9963E_IBATTERY_SYNCH_CUR_INST_SYNCH_POS   (0u)
 #define L9963E_IBATTERY_SYNCH_CUR_INST_SYNCH_WIDTH (18u)
@@ -1254,6 +1302,7 @@
 #define L9963E_IBATTERY_CALIB_RESET          (0x00000uL)
 #define L9963E_IBATTERY_CALIB_WRITABLE_MSK   (0x00000uL)
 #define L9963E_IBATTERY_CALIB_RLR_MSK        (0x00000uL)
+#define L9963E_IBATTERY_CALIB_WO_MSK         (0x00000uL)
 /** RO: Pack current sample continuously updated */
 #define L9963E_IBATTERY_CALIB_CUR_INST_CALIB_POS   (0u)
 #define L9963E_IBATTERY_CALIB_CUR_INST_CALIB_WIDTH (18u)
@@ -1263,6 +1312,7 @@
 #define L9963E_COULCNTRTIME_RESET          (0x00000uL)
 #define L9963E_COULCNTRTIME_WRITABLE_MSK   (0x00000uL)
 #define L9963E_COULCNTRTIME_RLR_MSK        (0x00000uL)
+#define L9963E_COULCNTRTIME_WO_MSK         (0x00000uL)
 /** RO: Number of current samples acquired */
 #define L9963E_COULCNTRTIME_COULOMBCNTTIME_POS   (0u)
 #define L9963E_COULCNTRTIME_COULOMBCNTTIME_WIDTH (16u)
@@ -1272,6 +1322,7 @@
 #define L9963E_COULCNTR_MSB_RESET          (0x00000uL)
 #define L9963E_COULCNTR_MSB_WRITABLE_MSK   (0x00000uL)
 #define L9963E_COULCNTR_MSB_RLR_MSK        (0x00000uL)
+#define L9963E_COULCNTR_MSB_WO_MSK         (0x00000uL)
 /** RO: Current sample accumulator (MSB) */
 #define L9963E_COULCNTR_MSB_COULOMBCOUNTER_MSB_POS   (0u)
 #define L9963E_COULCNTR_MSB_COULOMBCOUNTER_MSB_WIDTH (16u)
@@ -1281,6 +1332,7 @@
 #define L9963E_COULCNTR_LSB_RESET          (0x00000uL)
 #define L9963E_COULCNTR_LSB_WRITABLE_MSK   (0x00000uL)
 #define L9963E_COULCNTR_LSB_RLR_MSK        (0x00000uL)
+#define L9963E_COULCNTR_LSB_WO_MSK         (0x00000uL)
 /** RO: Current sample accumulator (LSB) */
 #define L9963E_COULCNTR_LSB_COULOMBCOUNTER_LSB_POS   (0u)
 #define L9963E_COULCNTR_LSB_COULOMBCOUNTER_LSB_WIDTH (16u)
@@ -1290,6 +1342,7 @@
 #define L9963E_GPIO3_MEAS_RESET          (0x00000uL)
 #define L9963E_GPIO3_MEAS_WRITABLE_MSK   (0x20000uL)
 #define L9963E_GPIO3_MEAS_RLR_MSK        (0x10000uL)
+#define L9963E_GPIO3_MEAS_WO_MSK         (0x00000uL)
 /** RW: 0 → Absolute value 1 → Ratiometric value */
 #define L9963E_GPIO3_MEAS_RATIO_ABS_3_SEL_POS   (17u)
 #define L9963E_GPIO3_MEAS_RATIO_ABS_3_SEL_WIDTH (1u)
@@ -1307,6 +1360,7 @@
 #define L9963E_GPIO4_MEAS_RESET          (0x00000uL)
 #define L9963E_GPIO4_MEAS_WRITABLE_MSK   (0x20000uL)
 #define L9963E_GPIO4_MEAS_RLR_MSK        (0x10000uL)
+#define L9963E_GPIO4_MEAS_WO_MSK         (0x00000uL)
 /** RW: 0 → Absolute value 1 → Ratiometric value */
 #define L9963E_GPIO4_MEAS_RATIO_ABS_4_SEL_POS   (17u)
 #define L9963E_GPIO4_MEAS_RATIO_ABS_4_SEL_WIDTH (1u)
@@ -1324,6 +1378,7 @@
 #define L9963E_GPIO5_MEAS_RESET          (0x00000uL)
 #define L9963E_GPIO5_MEAS_WRITABLE_MSK   (0x20000uL)
 #define L9963E_GPIO5_MEAS_RLR_MSK        (0x10000uL)
+#define L9963E_GPIO5_MEAS_WO_MSK         (0x00000uL)
 /** RW: 0 → Absolute value 1 → Ratiometric value */
 #define L9963E_GPIO5_MEAS_RATIO_ABS_5_SEL_POS   (17u)
 #define L9963E_GPIO5_MEAS_RATIO_ABS_5_SEL_WIDTH (1u)
@@ -1341,6 +1396,7 @@
 #define L9963E_GPIO6_MEAS_RESET          (0x00000uL)
 #define L9963E_GPIO6_MEAS_WRITABLE_MSK   (0x20000uL)
 #define L9963E_GPIO6_MEAS_RLR_MSK        (0x10000uL)
+#define L9963E_GPIO6_MEAS_WO_MSK         (0x00000uL)
 /** RW: 0 → Absolute value 1 → Ratiometric value */
 #define L9963E_GPIO6_MEAS_RATIO_ABS_6_SEL_POS   (17u)
 #define L9963E_GPIO6_MEAS_RATIO_ABS_6_SEL_WIDTH (1u)
@@ -1358,6 +1414,7 @@
 #define L9963E_GPIO7_MEAS_RESET          (0x00000uL)
 #define L9963E_GPIO7_MEAS_WRITABLE_MSK   (0x20000uL)
 #define L9963E_GPIO7_MEAS_RLR_MSK        (0x10000uL)
+#define L9963E_GPIO7_MEAS_WO_MSK         (0x00000uL)
 /** RW: 0 → Absolute value 1 → Ratiometric value */
 #define L9963E_GPIO7_MEAS_RATIO_ABS_7_SEL_POS   (17u)
 #define L9963E_GPIO7_MEAS_RATIO_ABS_7_SEL_WIDTH (1u)
@@ -1375,6 +1432,7 @@
 #define L9963E_GPIO8_MEAS_RESET          (0x00000uL)
 #define L9963E_GPIO8_MEAS_WRITABLE_MSK   (0x20000uL)
 #define L9963E_GPIO8_MEAS_RLR_MSK        (0x10000uL)
+#define L9963E_GPIO8_MEAS_WO_MSK         (0x00000uL)
 /** RW: 0 → Absolute value 1 → Ratiometric value */
 #define L9963E_GPIO8_MEAS_RATIO_ABS_8_SEL_POS   (17u)
 #define L9963E_GPIO8_MEAS_RATIO_ABS_8_SEL_WIDTH (1u)
@@ -1392,6 +1450,7 @@
 #define L9963E_GPIO9_MEAS_RESET          (0x00000uL)
 #define L9963E_GPIO9_MEAS_WRITABLE_MSK   (0x20000uL)
 #define L9963E_GPIO9_MEAS_RLR_MSK        (0x10000uL)
+#define L9963E_GPIO9_MEAS_WO_MSK         (0x00000uL)
 /** RW: 0 → Absolute value 1 → Ratiometric value */
 #define L9963E_GPIO9_MEAS_RATIO_ABS_9_SEL_POS   (17u)
 #define L9963E_GPIO9_MEAS_RATIO_ABS_9_SEL_WIDTH (1u)
@@ -1409,6 +1468,7 @@
 #define L9963E_TEMPCHIP_RESET          (0x00000uL)
 #define L9963E_TEMPCHIP_WRITABLE_MSK   (0x00000uL)
 #define L9963E_TEMPCHIP_RLR_MSK        (0x00100uL)
+#define L9963E_TEMPCHIP_WO_MSK         (0x00000uL)
 /** RLR: 0 → No chip overtemperature detected 1 → Chip overtemperature detected */
 #define L9963E_TEMPCHIP_OTCHIP_POS   (8u)
 #define L9963E_TEMPCHIP_OTCHIP_WIDTH (1u)
@@ -1422,6 +1482,7 @@
 #define L9963E_FAULTS1_RESET          (0x00000uL)
 #define L9963E_FAULTS1_WRITABLE_MSK   (0x00000uL)
 #define L9963E_FAULTS1_RLR_MSK        (0x03FF1uL)
+#define L9963E_FAULTS1_WO_MSK         (0x00000uL)
 /** RLR: 0 → VANA overvoltage not detected 1 → VANA overvoltage detected */
 #define L9963E_FAULTS1_VANA_OV_POS   (13u)
 #define L9963E_FAULTS1_VANA_OV_WIDTH (1u)
@@ -1475,6 +1536,7 @@
 #define L9963E_FAULTS2_RESET          (0x00000uL)
 #define L9963E_FAULTS2_WRITABLE_MSK   (0x00000uL)
 #define L9963E_FAULTS2_RLR_MSK        (0x005EFuL)
+#define L9963E_FAULTS2_WO_MSK         (0x00000uL)
 /** RO: Value latched on SPIEN at powerup */
 #define L9963E_FAULTS2_SPIENLATCH_POS   (12u)
 #define L9963E_FAULTS2_SPIENLATCH_WIDTH (1u)
@@ -1520,6 +1582,7 @@
 #define L9963E_BAL_OPEN_RESET          (0x00000uL)
 #define L9963E_BAL_OPEN_WRITABLE_MSK   (0x00000uL)
 #define L9963E_BAL_OPEN_RLR_MSK        (0x0FFFCuL)
+#define L9963E_BAL_OPEN_WO_MSK         (0x00000uL)
 /** RLR: 0 → Balancing open not detected 1 → Balancing open detected */
 #define L9963E_BAL_OPEN_BAL14_OPEN_POS   (15u)
 #define L9963E_BAL_OPEN_BAL14_OPEN_WIDTH (1u)
@@ -1581,6 +1644,7 @@
 #define L9963E_BAL_SHORT_RESET          (0x00000uL)
 #define L9963E_BAL_SHORT_WRITABLE_MSK   (0x00000uL)
 #define L9963E_BAL_SHORT_RLR_MSK        (0x0FFFCuL)
+#define L9963E_BAL_SHORT_WO_MSK         (0x00000uL)
 /** RLR: 0 → Balancing short not detected 1 → Balancing short detected */
 #define L9963E_BAL_SHORT_BAL14_SHORT_POS   (15u)
 #define L9963E_BAL_SHORT_BAL14_SHORT_WIDTH (1u)
@@ -1642,6 +1706,7 @@
 #define L9963E_VSUMBATT_RESET          (0x00000uL)
 #define L9963E_VSUMBATT_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VSUMBATT_RLR_MSK        (0x00000uL)
+#define L9963E_VSUMBATT_WO_MSK         (0x00000uL)
 /** RO: Digital sum of cells (MSB) */
 #define L9963E_VSUMBATT_VSUM_BATT19_2_POS   (0u)
 #define L9963E_VSUMBATT_VSUM_BATT19_2_WIDTH (18u)
@@ -1651,6 +1716,7 @@
 #define L9963E_VBATTDIV_RESET          (0x00000uL)
 #define L9963E_VBATTDIV_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VBATTDIV_RLR_MSK        (0x00000uL)
+#define L9963E_VBATTDIV_WO_MSK         (0x00000uL)
 /** RO: Digital sum of cells (LSB) */
 #define L9963E_VBATTDIV_VSUM_BATT1_0_POS   (16u)
 #define L9963E_VBATTDIV_VSUM_BATT1_0_WIDTH (2u)
@@ -1664,6 +1730,7 @@
 #define L9963E_CELL_OPEN_RESET          (0x00000uL)
 #define L9963E_CELL_OPEN_WRITABLE_MSK   (0x00000uL)
 #define L9963E_CELL_OPEN_RLR_MSK        (0x37FFFuL)
+#define L9963E_CELL_OPEN_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_CELL_OPEN_DATA_READY_VSUM_POS   (17u)
 #define L9963E_CELL_OPEN_DATA_READY_VSUM_WIDTH (1u)
@@ -1737,6 +1804,7 @@
 #define L9963E_VCELL_UV_RESET          (0x00000uL)
 #define L9963E_VCELL_UV_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL_UV_RLR_MSK        (0x1FFFFuL)
+#define L9963E_VCELL_UV_WO_MSK         (0x00000uL)
 /** RLR: 0 → VBAT UV comparator not triggered 1 → VBAT UV comparator triggered */
 #define L9963E_VCELL_UV_VBATT_WRN_UV_POS   (16u)
 #define L9963E_VCELL_UV_VBATT_WRN_UV_WIDTH (1u)
@@ -1810,6 +1878,7 @@
 #define L9963E_VCELL_OV_RESET          (0x00000uL)
 #define L9963E_VCELL_OV_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL_OV_RLR_MSK        (0x1FFFFuL)
+#define L9963E_VCELL_OV_WO_MSK         (0x00000uL)
 /** RLR: 0 → VBAT OV comparator not triggered 1 → VBAT OV comparator triggered */
 #define L9963E_VCELL_OV_VBATT_WRN_OV_POS   (16u)
 #define L9963E_VCELL_OV_VBATT_WRN_OV_WIDTH (1u)
@@ -1883,6 +1952,7 @@
 #define L9963E_VGPIO_OT_UT_RESET          (0x00000uL)
 #define L9963E_VGPIO_OT_UT_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VGPIO_OT_UT_RLR_MSK        (0x03FFFuL)
+#define L9963E_VGPIO_OT_UT_WO_MSK         (0x00000uL)
 /** RLR: 0 → GPIO OT not detected 1 → GPIO OT detected */
 #define L9963E_VGPIO_OT_UT_GPIO9_OT_POS   (13u)
 #define L9963E_VGPIO_OT_UT_GPIO9_OT_WIDTH (1u)
@@ -1944,6 +2014,7 @@
 #define L9963E_VCELL_BAL_UV_RESET          (0x00000uL)
 #define L9963E_VCELL_BAL_UV_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VCELL_BAL_UV_RLR_MSK        (0x03FFFuL)
+#define L9963E_VCELL_BAL_UV_WO_MSK         (0x00000uL)
 /** RLR: 0 → Cell balancing UV not detected 1 → Cell balancing UV detected */
 #define L9963E_VCELL_BAL_UV_VCELL14_BAL_UV_POS   (13u)
 #define L9963E_VCELL_BAL_UV_VCELL14_BAL_UV_WIDTH (1u)
@@ -2005,6 +2076,7 @@
 #define L9963E_GPIO_FASTCHG_OT_RESET          (0x00000uL)
 #define L9963E_GPIO_FASTCHG_OT_WRITABLE_MSK   (0x00000uL)
 #define L9963E_GPIO_FASTCHG_OT_RLR_MSK        (0x03FFFuL)
+#define L9963E_GPIO_FASTCHG_OT_WO_MSK         (0x00000uL)
 /** RLR: 0 → GPIO open not detected 1 → GPIO open detected */
 #define L9963E_GPIO_FASTCHG_OT_GPIO9_OPEN_POS   (13u)
 #define L9963E_GPIO_FASTCHG_OT_GPIO9_OPEN_WIDTH (1u)
@@ -2066,6 +2138,7 @@
 #define L9963E_MUX_BIST_FAIL_RESET          (0x00000uL)
 #define L9963E_MUX_BIST_FAIL_WRITABLE_MSK   (0x00000uL)
 #define L9963E_MUX_BIST_FAIL_RLR_MSK        (0x07FFFuL)
+#define L9963E_MUX_BIST_FAIL_WO_MSK         (0x00000uL)
 /** RLR: 0 → HWSC not executed 1 → HWSC terminated */
 #define L9963E_MUX_BIST_FAIL_HWSC_DONE_POS   (14u)
 #define L9963E_MUX_BIST_FAIL_HWSC_DONE_WIDTH (1u)
@@ -2079,6 +2152,7 @@
 #define L9963E_BIST_COMP_RESET          (0x00000uL)
 #define L9963E_BIST_COMP_WRITABLE_MSK   (0x00000uL)
 #define L9963E_BIST_COMP_RLR_MSK        (0x3FFFFuL)
+#define L9963E_BIST_COMP_WO_MSK         (0x00000uL)
 /** RLR: 0 → VBAT comparator BIST not failed 1 → VBAT comparator BIST failed */
 #define L9963E_BIST_COMP_VBAT_COMP_BIST_FAIL_POS   (17u)
 #define L9963E_BIST_COMP_VBAT_COMP_BIST_FAIL_WIDTH (1u)
@@ -2108,6 +2182,7 @@
 #define L9963E_OPEN_BIST_FAIL_RESET          (0x00000uL)
 #define L9963E_OPEN_BIST_FAIL_WRITABLE_MSK   (0x00000uL)
 #define L9963E_OPEN_BIST_FAIL_RLR_MSK        (0x03FFFuL)
+#define L9963E_OPEN_BIST_FAIL_WO_MSK         (0x00000uL)
 /** RLR: 0 → No failure detected on Sx/Bx_x-1 conversion path 1 → Failure detected on Sx/Bx_x-1 conversion path */
 #define L9963E_OPEN_BIST_FAIL_OPEN_BIST_FAIL_POS   (0u)
 #define L9963E_OPEN_BIST_FAIL_OPEN_BIST_FAIL_WIDTH (14u)
@@ -2117,6 +2192,7 @@
 #define L9963E_GPIO_BIST_FAIL_RESET          (0x00000uL)
 #define L9963E_GPIO_BIST_FAIL_WRITABLE_MSK   (0x00000uL)
 #define L9963E_GPIO_BIST_FAIL_RLR_MSK        (0x3F8FFuL)
+#define L9963E_GPIO_BIST_FAIL_WO_MSK         (0x00000uL)
 /** RLR */
 #define L9963E_GPIO_BIST_FAIL_GPO9SHORT_POS   (17u)
 #define L9963E_GPIO_BIST_FAIL_GPO9SHORT_WIDTH (1u)
@@ -2158,6 +2234,7 @@
 #define L9963E_VTREF_RESET          (0x00000uL)
 #define L9963E_VTREF_WRITABLE_MSK   (0x00000uL)
 #define L9963E_VTREF_RLR_MSK        (0x10000uL)
+#define L9963E_VTREF_WO_MSK         (0x00000uL)
 /** RLR: 0 → Data was already read once 1 → Fresh new data */
 #define L9963E_VTREF_D_RDY_VTREF_POS   (16u)
 #define L9963E_VTREF_D_RDY_VTREF_WIDTH (1u)
@@ -2171,6 +2248,7 @@
 #define L9963E_NVM_WR_1_RESET          (0x00000uL)
 #define L9963E_NVM_WR_1_WRITABLE_MSK   (0x0FFFFuL)
 #define L9963E_NVM_WR_1_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_WR_1_WO_MSK         (0x00000uL)
 /** RW: Write buffer for NVM sector 0_15 */
 #define L9963E_NVM_WR_1_NVM_WR_15_0_POS   (0u)
 #define L9963E_NVM_WR_1_NVM_WR_15_0_WIDTH (16u)
@@ -2180,6 +2258,7 @@
 #define L9963E_NVM_WR_2_RESET          (0x00000uL)
 #define L9963E_NVM_WR_2_WRITABLE_MSK   (0x0FFFFuL)
 #define L9963E_NVM_WR_2_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_WR_2_WO_MSK         (0x00000uL)
 /** RW: Write buffer for NVM sector 16_31 */
 #define L9963E_NVM_WR_2_NVM_WR_31_16_POS   (0u)
 #define L9963E_NVM_WR_2_NVM_WR_31_16_WIDTH (16u)
@@ -2189,6 +2268,7 @@
 #define L9963E_NVM_WR_3_RESET          (0x00000uL)
 #define L9963E_NVM_WR_3_WRITABLE_MSK   (0x0FFFFuL)
 #define L9963E_NVM_WR_3_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_WR_3_WO_MSK         (0x00000uL)
 /** RW: Write buffer for NVM sector 32_47 */
 #define L9963E_NVM_WR_3_NVM_WR_47_32_POS   (0u)
 #define L9963E_NVM_WR_3_NVM_WR_47_32_WIDTH (16u)
@@ -2198,6 +2278,7 @@
 #define L9963E_NVM_WR_4_RESET          (0x00000uL)
 #define L9963E_NVM_WR_4_WRITABLE_MSK   (0x0FFFFuL)
 #define L9963E_NVM_WR_4_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_WR_4_WO_MSK         (0x00000uL)
 /** RW: Write buffer for NVM sector 48_63 */
 #define L9963E_NVM_WR_4_NVM_WR_63_48_POS   (0u)
 #define L9963E_NVM_WR_4_NVM_WR_63_48_WIDTH (16u)
@@ -2207,6 +2288,7 @@
 #define L9963E_NVM_WR_5_RESET          (0x00000uL)
 #define L9963E_NVM_WR_5_WRITABLE_MSK   (0x0FFFFuL)
 #define L9963E_NVM_WR_5_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_WR_5_WO_MSK         (0x00000uL)
 /** RW: Write buffer for NVM sector 64_79 */
 #define L9963E_NVM_WR_5_NVM_WR_79_64_POS   (0u)
 #define L9963E_NVM_WR_5_NVM_WR_79_64_WIDTH (16u)
@@ -2216,6 +2298,7 @@
 #define L9963E_NVM_WR_6_RESET          (0x00000uL)
 #define L9963E_NVM_WR_6_WRITABLE_MSK   (0x0FFFFuL)
 #define L9963E_NVM_WR_6_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_WR_6_WO_MSK         (0x00000uL)
 /** RW: Write buffer for NVM sector 80_95 */
 #define L9963E_NVM_WR_6_NVM_WR_95_80_POS   (0u)
 #define L9963E_NVM_WR_6_NVM_WR_95_80_WIDTH (16u)
@@ -2225,6 +2308,7 @@
 #define L9963E_NVM_WR_7_RESET          (0x00000uL)
 #define L9963E_NVM_WR_7_WRITABLE_MSK   (0x0FFFFuL)
 #define L9963E_NVM_WR_7_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_WR_7_WO_MSK         (0x00000uL)
 /** RW: Write buffer for NVM sector 96_111 */
 #define L9963E_NVM_WR_7_NVM_WR_111_96_POS   (0u)
 #define L9963E_NVM_WR_7_NVM_WR_111_96_WIDTH (16u)
@@ -2234,6 +2318,7 @@
 #define L9963E_NVM_RD_1_RESET          (0x00000uL)
 #define L9963E_NVM_RD_1_WRITABLE_MSK   (0x00000uL)
 #define L9963E_NVM_RD_1_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_RD_1_WO_MSK         (0x00000uL)
 /** RO: Read buffer for NVM sector 0_15 */
 #define L9963E_NVM_RD_1_NVM_RD_15_0_POS   (0u)
 #define L9963E_NVM_RD_1_NVM_RD_15_0_WIDTH (16u)
@@ -2243,6 +2328,7 @@
 #define L9963E_NVM_RD_2_RESET          (0x00000uL)
 #define L9963E_NVM_RD_2_WRITABLE_MSK   (0x00000uL)
 #define L9963E_NVM_RD_2_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_RD_2_WO_MSK         (0x00000uL)
 /** RO: Read buffer for NVM sector 16_31 */
 #define L9963E_NVM_RD_2_NVM_RD_31_16_POS   (0u)
 #define L9963E_NVM_RD_2_NVM_RD_31_16_WIDTH (16u)
@@ -2252,6 +2338,7 @@
 #define L9963E_NVM_RD_3_RESET          (0x00000uL)
 #define L9963E_NVM_RD_3_WRITABLE_MSK   (0x00000uL)
 #define L9963E_NVM_RD_3_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_RD_3_WO_MSK         (0x00000uL)
 /** RO: Read buffer for NVM sector 32_47 */
 #define L9963E_NVM_RD_3_NVM_RD_47_32_POS   (0u)
 #define L9963E_NVM_RD_3_NVM_RD_47_32_WIDTH (16u)
@@ -2261,6 +2348,7 @@
 #define L9963E_NVM_RD_4_RESET          (0x00000uL)
 #define L9963E_NVM_RD_4_WRITABLE_MSK   (0x00000uL)
 #define L9963E_NVM_RD_4_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_RD_4_WO_MSK         (0x00000uL)
 /** RO: Read buffer for NVM sector 48_63 */
 #define L9963E_NVM_RD_4_NVM_RD_63_48_POS   (0u)
 #define L9963E_NVM_RD_4_NVM_RD_63_48_WIDTH (16u)
@@ -2270,6 +2358,7 @@
 #define L9963E_NVM_RD_5_RESET          (0x00000uL)
 #define L9963E_NVM_RD_5_WRITABLE_MSK   (0x00000uL)
 #define L9963E_NVM_RD_5_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_RD_5_WO_MSK         (0x00000uL)
 /** RO: Read buffer for NVM sector 64_79 */
 #define L9963E_NVM_RD_5_NVM_RD_79_64_POS   (0u)
 #define L9963E_NVM_RD_5_NVM_RD_79_64_WIDTH (16u)
@@ -2279,6 +2368,7 @@
 #define L9963E_NVM_RD_6_RESET          (0x00000uL)
 #define L9963E_NVM_RD_6_WRITABLE_MSK   (0x00000uL)
 #define L9963E_NVM_RD_6_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_RD_6_WO_MSK         (0x00000uL)
 /** RO: Read buffer for NVM sector 80_95 */
 #define L9963E_NVM_RD_6_NVM_RD_95_80_POS   (0u)
 #define L9963E_NVM_RD_6_NVM_RD_95_80_WIDTH (16u)
@@ -2288,6 +2378,7 @@
 #define L9963E_NVM_RD_7_RESET          (0x00000uL)
 #define L9963E_NVM_RD_7_WRITABLE_MSK   (0x00000uL)
 #define L9963E_NVM_RD_7_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_RD_7_WO_MSK         (0x00000uL)
 /** RO: Read buffer for NVM sector 96_111 */
 #define L9963E_NVM_RD_7_NVM_RD_111_96_POS   (0u)
 #define L9963E_NVM_RD_7_NVM_RD_111_96_WIDTH (16u)
@@ -2297,6 +2388,7 @@
 #define L9963E_NVM_CMD_CNTR_RESET          (0x00000uL)
 #define L9963E_NVM_CMD_CNTR_WRITABLE_MSK   (0x00700uL)
 #define L9963E_NVM_CMD_CNTR_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_CMD_CNTR_WO_MSK         (0x00000uL)
 /** RO: 0 → NVM controller not busy 1 → NVM controller busy */
 #define L9963E_NVM_CMD_CNTR_NVM_WR_BUSY_POS   (11u)
 #define L9963E_NVM_CMD_CNTR_NVM_WR_BUSY_WIDTH (1u)
@@ -2318,6 +2410,7 @@
 #define L9963E_NVM_UNLCK_PRG_RESET          (0x00000uL)
 #define L9963E_NVM_UNLCK_PRG_WRITABLE_MSK   (0x3FFFFuL)
 #define L9963E_NVM_UNLCK_PRG_RLR_MSK        (0x00000uL)
+#define L9963E_NVM_UNLCK_PRG_WO_MSK         (0x3FFFFuL)
 /** WO */
 #define L9963E_NVM_UNLCK_PRG_NVM_UNLOCK_START_POS   (0u)
 #define L9963E_NVM_UNLCK_PRG_NVM_UNLOCK_START_WIDTH (18u)

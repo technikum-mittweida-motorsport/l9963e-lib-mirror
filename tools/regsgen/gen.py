@@ -46,7 +46,7 @@ def load():
     regs = data["registers"]
     for r in regs:
         r["addr_i"] = int(r["addr"], 16)
-        reset = wmask = rlr = undef = romask = womask = 0
+        reset = wmask = rlr = undef = romask = womask = rstb = 0
         for f in r["fields"]:
             msk = ((1 << f["width"]) - 1) << f["pos"]
             f["msk"] = msk
@@ -62,7 +62,9 @@ def load():
                 womask |= msk
             if f["access"] in ("RO", "RLR"):
                 romask |= msk
-        r.update(reset_i=reset, wmask=wmask, rlr=rlr, undef=undef, womask=womask, romask=romask)
+            if f["reset_src"] == "B":
+                rstb |= msk
+        r.update(reset_i=reset, wmask=wmask, rlr=rlr, undef=undef, womask=womask, romask=romask, rstb=rstb)
     return data, regs
 
 
@@ -84,6 +86,7 @@ def gen_header(data, regs) -> str:
     w(" *   L9963E_<REG>_RESET          reset value (undefined bits read as 0)")
     w(" *   L9963E_<REG>_WRITABLE_MSK   bits with access RW/WO")
     w(" *   L9963E_<REG>_RLR_MSK        latched bits cleared on read")
+    w(" *   L9963E_<REG>_WO_MSK         write-only bits (commands, read back as 0)")
     w(" * Use L9963E_FIELD_GET()/L9963E_FIELD_SET() from l9963e_types.h to access fields;")
     w(" * no C bit-fields are used, so the header is endian- and compiler-independent.")
     w(" */")
@@ -102,6 +105,7 @@ def gen_header(data, regs) -> str:
         w(f"#define L9963E_{rc}_RESET          (0x{r['reset_i']:05X}uL)")
         w(f"#define L9963E_{rc}_WRITABLE_MSK   (0x{r['wmask']:05X}uL)")
         w(f"#define L9963E_{rc}_RLR_MSK        (0x{r['rlr']:05X}uL)")
+        w(f"#define L9963E_{rc}_WO_MSK         (0x{r['womask']:05X}uL)")
         for f in r["fields"]:
             fc = f"L9963E_{rc}_{field_cname(f)}"
             desc = f.get("desc", "").replace("*/", "* /")
@@ -124,6 +128,15 @@ def gen_meta(data, regs) -> str:
     w('#include "l9963e/l9963e_regs_meta.h"')
     w('#include "l9963e/l9963e_regs.h"')
     w("")
+    w("/* access masks per address, always compiled (used by the register layer) */")
+    w("const l9963e_reg_access_t l9963e_reg_access[L9963E_REG_ADDR_MAX + 1u] = {")
+    w("    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x00: no register */")
+    byaddr = {r["addr_i"]: r for r in regs}
+    for a in range(1, max(byaddr) + 1):
+        r = byaddr[a]
+        w(f"    {{ 0x{r['wmask'] & ~r['womask'] & 0x3FFFF:05X}uL, 0x{r['womask']:05X}uL, 0x{r['rlr']:05X}uL }}, /* 0x{a:02X} {r['name']} */")
+    w("};")
+    w("")
     w("#if L9963E_ENABLE_REG_META")
     w("")
     for r in regs:
@@ -136,7 +149,7 @@ def gen_meta(data, regs) -> str:
     for r in regs:
         rc = reg_cname(r)
         w(f'    {{ "{r["name"]}", L9963E_REG_{rc}, L9963E_{rc}_RESET, L9963E_{rc}_WRITABLE_MSK, '
-          f'L9963E_{rc}_RLR_MSK, 0x{r["undef"]:05X}uL, s_fields_{rc.lower()}, '
+          f'L9963E_{rc}_RLR_MSK, 0x{r["undef"]:05X}uL, 0x{r["rstb"]:05X}uL, s_fields_{rc.lower()}, '
           f'(uint8_t)(sizeof(s_fields_{rc.lower()}) / sizeof(s_fields_{rc.lower()}[0])), {r["page"]}u }},')
     w("};")
     w("")
