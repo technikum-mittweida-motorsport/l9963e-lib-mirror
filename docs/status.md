@@ -1,6 +1,6 @@
 # Umsetzungsstand
 
-Stand: 2026-11-12. Plan: [plan.md](plan.md). Dieses Dokument wird bei jedem Meilenstein aktualisiert.
+Stand: 2026-11-13. Plan: [plan.md](plan.md). Dieses Dokument wird bei jedem Meilenstein aktualisiert.
 
 ## Überblick
 
@@ -12,7 +12,7 @@ Stand: 2026-11-12. Plan: [plan.md](plan.md). Dieses Dokument wird bei jedem Meil
 | M3 | Konfiguration, Chain-Start/Recovery, Messungen | ✅ fertig |
 | M4 | Balancing, GPIO, Strom/Coulomb Counter, Grenzwerte | ✅ fertig |
 | M5 | Diagnose, Selbsttests, Trimming, NVM | ✅ fertig |
-| M6 | C++-Wrapper, Einsteiger-Doku, Beispiele, CI-Ausbau | 🔄 in Arbeit |
+| M6 | C++-Wrapper, Einsteiger-Doku, Beispiele, Trace-Recorder, HIL-Tests | ✅ fertig |
 | M7 | AMS-Migration (Submodul, SPC58-Port, `BMS63EN_lib.cpp`, Feature-Flag) | ✅ umgesetzt (AMS-Branch `feat/l9963e-lib`, Flag standardmäßig aus) |
 | HW | Hardware-Tests jeder Funktion | ⏳ nach M7, durch den User |
 
@@ -21,11 +21,14 @@ Stand: 2026-11-12. Plan: [plan.md](plan.md). Dieses Dokument wird bei jedem Meil
 | Testart | Ergebnis |
 |---|---|
 | Unity Unit-Tests (`test/unit`) | 48 Tests, alle grün |
-| Unity Simulator-Tests (`test/sim`) | 71 Tests, alle grün |
+| Unity Simulator-Tests (`test/sim`) | 82 Tests, alle grün (inkl. Trace-Replay und Review-Befunde) |
+| C++-Wrapper (`test/cpp`) | 5 Tests, alle grün (`-std=c++11 -fno-exceptions -fno-rtti`) |
+| HIL-Tests gegen den Simulator (`test/hil`) | 8 Tests, alle grün |
+| Linux (WSL Ubuntu) mit ASan/UBSan | alle Tests grün, Beispiele bauen |
 | Python-Referenzmodell + Hypothesis (`test/py`) | 11 Property-Tests (je bis 5000 Fälle), alle grün |
 | Fuzzer `fuzz_frame` (Standalone) | 1 000 000 Eingaben ohne Invariantenverletzung |
 | Zeilenabdeckung frame/timing/common | 100 % (Stand M1) |
-| Big-Endian-Build PowerPC GCC 4.9.4 (`make cross`) | ohne Warnung (`-Wall -Wextra -Werror -pedantic -Wconversion`) |
+| Big-Endian-Build PowerPC GCC 4.9.4 (`make cross`) | ohne Warnung (`-Wall -Wextra -Werror -pedantic -Wconversion`), inkl. Trace-Recorder und C++-Wrapper (g++ 4.9) |
 | MISRA C:2012 (cppcheck) | läuft nur in der Linux-CI (lokales cppcheck von Strawberry ist defekt) |
 
 CI: `.gitlab-ci.yml` ohne Runner-Tags; der Gruppen-Runner `tets187` (Docker) übernimmt die Jobs,
@@ -116,10 +119,32 @@ Siehe [errata.md](errata.md). Kurz:
 | `test/test_bms/test_l9963e_lib.cpp` | Host-Test der Fassade gegen den Simulator |
 
 Neu in der Library dafür: `l9963e_go_to_sleep(dev)` (GO2SLP an ein einzelnes Device).
-Details und Funde für die Hardware-Tests: `docs/l9963e-lib.md` im AMS.
+Details und Funde für die Hardware-Tests: `docs/l9963e-lib.md` im AMS. Die HIL-Tests der
+Library laufen im AMS über das LV-Testmenü (Taste `4`, mit `USE_L9963E_LIB`).
+
+## Review (2026-11-13)
+
+Ein unabhängiger Review-Agent hat Library und AMS-Migration geprüft (kein kritischer Befund).
+Umgesetzt:
+
+| Befund | Umsetzung |
+|---|---|
+| H1 TXEN-Setup-Zeit vor NCS (L9963T DS13590 §3.2.1.6) | `caps.pin_setup_ns` (Default 2 µs), Pin vor der Inter-Frame-Wartezeit umschalten; Simulator prüft die Setup-Zeit |
+| H2 Rolling Counter nur im Simulator belegt | Selbsterkennung: erzwungen nach 8 gespiegelten Antworten, sonst automatisch aus mit Warnung (Errata E7) |
+| H3 Sleep-Balancing (beide Wege) | im AMS dokumentiert (DS §4.7.3.1), Timed-Balancing ohne Zellzeiten wird abgelehnt |
+| M1 20-µs-Zeitbasis des AMS | `caps.time_res_us`, AMS-Port setzt 20 |
+| M2 `l9963e_init` treibt TXEN nicht | Init treibt TXEN high und ISOFREQ low |
+| M3 doppelter Start im AMS | `writeConfig()`/`start()` behalten eine laufende Chain (nur Config schreiben + prüfen) |
+| M4 späte Burst-Frames | leere Queue-Frames werden nachgelesen statt den Burst zu verwerfen |
+| N1, N2 | Errata E6 (CRC über Bit 39..6), BNE-Kurzschlusserkennung dokumentiert |
+| N4 | Timeout in `tryStartUpWKUP` überlauffest |
+
+Offen bzw. bewusst so gelassen: N5 (`System::delayTicks` im AMS, vorbestehend), N6 (Broadcast-Antwort
+hinter dem L9963T wird ohne Prüfung akzeptiert, das Zurücklesen deckt es ab).
 
 ## Nächste Schritte
 
-1. Hardware-Tests jeder Funktion mit dem AMS (`USE_L9963E_LIB true`), Testmatrix abhaken.
-2. M6: C++-Wrapper (`cpp/l9963e.hpp`), Einsteiger-Doku (getting-started, porting, configuration,
-   timing, diagnostics, migration-from-st), Beispiele (SPC5, STM32, Linux-spidev), Trace-Recorder.
+1. Hardware-Tests am Prüfstand mit dem AMS (`USE_L9963E_LIB true`): zuerst die HW-Prüfpunkte aus
+   `ams-master/docs/l9963e-lib.md` (TXEN-Setup am Oszilloskop, Rolling Counter, Inter-Frame-Abstand),
+   dann die HIL-Tests (LV-Menü `4`) und die Testmatrix.
+2. Echte Traces der Hardware als Regressionstests unter `test/traces/` ablegen.

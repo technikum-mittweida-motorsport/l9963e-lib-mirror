@@ -109,7 +109,7 @@ from DS13636 Rev 12 and cross-checked against two independent register descripti
 | M3 | configuration, wake-up/addressing, recovery, measurements, bursts | done |
 | M4 | balancing, GPIO/NTC, coulomb counter, thresholds | done |
 | M5 | diagnostics, BIST, open-wire, NVM | done |
-| M6 | C++ wrapper, documentation, examples, trace recorder, HIL runner | in progress |
+| M6 | C++ wrapper, documentation, examples, trace recorder, HIL runner | done |
 | M7 | AMS migration (feature flag) | done, hardware tests pending |
 
 ## Licence
