@@ -79,9 +79,11 @@ $(BUILD)/test/%$(EXE): test/unit/%.c $(BUILD)/libl9963e.a $(BUILD)/unity.o $(wil
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_TEST) $< $(BUILD)/unity.o $(BUILD)/libl9963e.a -o $@
 
-$(BUILD)/test/sim_%$(EXE): test/sim/%.c $(SIM_SRC) $(BUILD)/libl9963e.a $(BUILD)/unity.o $(wildcard test/sim/*.h sim/*.h)
+# simulator tests build the sources themselves, with every optional feature enabled
+SIM_DEFS := -DL9963E_ENABLE_NVM_WRITE=1
+$(BUILD)/test/sim_%$(EXE): test/sim/%.c $(SIM_SRC) $(SRC) $(BUILD)/unity.o $(wildcard test/sim/*.h sim/*.h include/l9963e/*.h src/*.h)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS_TEST) -Isim -Itest/sim $< $(SIM_SRC) $(BUILD)/unity.o $(BUILD)/libl9963e.a -o $@
+	$(CC) $(CFLAGS_TEST) $(SIM_DEFS) -Isim -Itest/sim -Isrc $< $(SIM_SRC) $(SRC) $(BUILD)/unity.o -o $@
 
 test: $(TEST_BINS)
 	@fail=0; for t in $(TEST_BINS); do echo "== $$t"; ./$$t || fail=1; done; \

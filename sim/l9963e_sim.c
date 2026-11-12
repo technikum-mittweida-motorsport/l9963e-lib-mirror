@@ -140,7 +140,13 @@ static void finish_conversion(l9963e_sim_dev_t *d)
     for (c = 0u; c < 14u; c++) {
         uint32_t code = 0u;
         if (BIT(en, c) != 0u) {
-            code = d->cell_code[c];
+            const bool even_cell = (c & 1u) != 0u; /* cell c+1 */
+            const bool cur = even_cell ? (BIT(R(d, 0x0Eu), 1) != 0u) : (BIT(R(d, 0x0Eu), 2) != 0u);
+            int32_t mv = (int32_t)d->cell_code[c];
+            if (cur) {
+                mv -= d->pcb_drop_uv[c] / 89;
+            }
+            code = (mv < 0) ? 0u : (uint32_t)mv;
             sum += code;
             if (code > (ov_thr << 8)) {
                 R(d, 0x44u) |= 1uL << c; /* VCELLx_OV */
@@ -268,6 +274,15 @@ static void refresh_dynamic(l9963e_sim_t *s, l9963e_sim_dev_t *d)
     R(d, 0x33u) = (uint32_t)acc & 0xFFFFu;
     R(d, 0x30u) = d->current_code & 0x3FFFFu;
     R(d, 0x3Bu) = (R(d, 0x3Bu) & ~0xFFu) | d->temp_code;
+    R(d, 0x5Bu) = (R(d, 0x5Bu) & ~(1uL << 11)) | ((((int32_t)(s->now_us - d->nvm_busy_until_us)) < 0) ? (1uL << 11) : 0u);
+    if (d == &s->dev[0]) {
+        uint8_t k;
+        bool fault = false;
+        for (k = 0u; k < s->n_devices; k++) {
+            fault = fault || (BIT(s->dev[k].reg[0x01u], 0) != 0u); /* FaultL_force anywhere -> FAULTL low unit */
+        }
+        R(d, 0x3Cu) = (R(d, 0x3Cu) & ~(1uL << 3)) | (fault ? (1uL << 3) : 0u);
+    }
     /* digital inputs GPI3..9 -> GPOxOn_and_GPI93 bits 2..8 */
     {
         uint8_t g;
@@ -357,7 +372,36 @@ static void do_write(l9963e_sim_t *s, l9963e_sim_dev_t *d, uint8_t addr, uint32_
         d->cc_t0_us = s->now_us; /* coulomb counter starts counting */
     }
     if ((addr == 0x05u) && (BIT(data, 16) != 0u)) {
+        uint8_t k;
         R(d, 0x1Eu) |= (1uL << 17) | (1uL << 7);
+        for (k = 0u; k < 7u; k++) { /* NVM download */
+            R(d, (uint8_t)(0x54u + k)) = d->nvm[k];
+        }
+        R(d, 0x5Bu) = (R(d, 0x5Bu) & ~0xFFu) | d->nvm_cntr;
+    }
+    if (addr == 0x5Cu) { /* NVM_UNLCK_PRG: two keys, then the operation programmed in NVM_CMD_CNTR */
+        if (data == 0x1572Fu) {
+            d->nvm_key1 = true;
+        } else if ((data == 0x1602Fu) && d->nvm_key1 && (BIT(R(d, 0x5Bu), 8) != 0u)) {
+            const uint32_t oper = (R(d, 0x5Bu) >> 9) & 3u;
+            uint8_t k;
+            for (k = 0u; k < 7u; k++) {
+                if (oper == 2u) {
+                    d->nvm[k] = 0u;
+                } else if (oper == 3u) {
+                    d->nvm[k] = (uint16_t)(d->nvm[k] | R(d, (uint8_t)(0x4Du + k)));
+                } else {
+                    /* no action */
+                }
+            }
+            if (oper == 3u) {
+                d->nvm_cntr++;
+            }
+            d->nvm_busy_until_us = s->now_us + 10000u;
+            d->nvm_key1 = false;
+        } else {
+            d->nvm_key1 = false;
+        }
     }
 }
 
@@ -615,7 +659,13 @@ static bool sim_pin_read(void *ctx, l9963e_pin_t pin)
         return s->rxq_count > 0u;
     }
     if (pin == L9963E_PIN_FAULT) {
-        return (s->dev[0].reg[0x3Cu] & 0x3FF0u) != 0u;
+        uint8_t k;
+        for (k = 0u; k < s->n_devices; k++) {
+            if (BIT(s->dev[k].reg[0x01u], 0) != 0u) {
+                return true; /* FaultL_force propagates down the chain */
+            }
+        }
+        return false;
     }
     return false;
 }

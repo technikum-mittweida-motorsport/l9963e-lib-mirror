@@ -49,6 +49,12 @@ typedef struct {
     uint16_t cell_open_mask;   /* injected open cell inputs (bit n = cell n+1) */
     bool gpi[7];               /* digital input levels GPIO3..9 */
     bool gsw_fault;            /* report internal failure in GSW */
+    int32_t pcb_drop_uv[14];   /* voltage drop while the PCB-open diagnostic current flows */
+    /* NVM */
+    uint16_t nvm[7];
+    uint8_t nvm_cntr;
+    bool nvm_key1;
+    uint32_t nvm_busy_until_us;
     /* conversion / counters */
     bool converting;
     uint32_t conv_done_us;
