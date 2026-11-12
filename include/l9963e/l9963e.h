@@ -31,5 +31,9 @@
 #include "l9963e_core.h"
 #include "l9963e_chain.h"
 #include "l9963e_meas.h"
+#include "l9963e_bal.h"
+#include "l9963e_gpio.h"
+#include "l9963e_current.h"
+#include "l9963e_limits.h"
 
 #endif /* L9963E_H */
