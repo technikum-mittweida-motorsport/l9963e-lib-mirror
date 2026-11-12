@@ -1,0 +1,148 @@
+/**
+ * @file l9963e_sim.h
+ * @brief Behavioural model of an L9963E daisy chain (+ L9963T) for host tests.
+ *
+ * The simulator implements a complete ::l9963e_port_t, so the library runs
+ * against it unchanged. Time is virtual: every call to time_us() advances the
+ * clock by 1 us, delay_us() and SPI transfers advance it by their duration.
+ *
+ * Modelled (with the datasheet section):
+ *  - register file per device with reset values, RW/RO/WO/RLR semantics (ch. 5)
+ *  - Sleep / Init / Normal states, wake-up by any frame + TWAKEUP (4.1)
+ *  - addressing: chip_ID only writable in Init, broadcast, ISOH forwarding (4.1.2.2)
+ *  - out-of-frame answers with a propagation delay per chain position (4.2.4, 6.11.5)
+ *  - L9963T RX queue, TXEN, BNE, ISOFREQ switching rule (L9963T 3.4, 4.4)
+ *  - SPI master unit with special frames for the direct SPI PHY (4.2.4.4)
+ *  - rolling counter mirror in the GSW (4.11.24)
+ *  - bursts 0x78/0x7A/0x7B built from DS Tables 24-26 (independent of the library)
+ *  - on-demand conversions, balancing FSM, coulomb counter, comm timeout
+ *  - fault injection: corrupted / dropped answers, missing burst frames
+ *  - checks: commands sent while an answer is still in flight (inter-frame violation)
+ */
+#ifndef L9963E_SIM_H
+#define L9963E_SIM_H
+
+#include "l9963e/l9963e.h"
+#include "l9963e/l9963e_regs_meta.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define L9963E_SIM_MAX_DEV (31u)
+#define L9963E_SIM_QUEUE (64u)
+
+typedef enum { L9963E_SIM_SLEEP = 0, L9963E_SIM_INIT, L9963E_SIM_NORMAL } l9963e_sim_state_t;
+
+typedef struct {
+    uint32_t reg[L9963E_REG_ADDR_MAX + 1u];
+    l9963e_sim_state_t state;
+    bool waking;
+    uint32_t wake_at_us;
+    uint32_t last_rx_us;       /* last valid frame received (comm timeout) */
+    /* analog inputs */
+    uint16_t cell_code[14];
+    uint16_t gpio_code[7];     /* absolute 89 uV codes */
+    uint16_t vtref_code;
+    uint32_t current_code;     /* 18 bit two's complement */
+    uint8_t temp_code;
+    uint16_t cell_open_mask;   /* injected open cell inputs (bit n = cell n+1) */
+    bool gpi[7];               /* digital input levels GPIO3..9 */
+    bool gsw_fault;            /* report internal failure in GSW */
+    /* conversion / counters */
+    bool converting;
+    uint32_t conv_done_us;
+    uint32_t conv_flags;       /* ADCV_CONV WO bits of the running conversion */
+    uint32_t cc_t0_us;
+    bool bal_running;
+    uint32_t bal_end_us;
+    uint32_t frames_seen;
+} l9963e_sim_dev_t;
+
+typedef struct {
+    uint8_t frame[5];
+    uint32_t ready_us;
+    l9963e_iso_freq_t freq;   /* frequency the answer travels with */
+    bool valid;
+} l9963e_sim_answer_t;
+
+typedef struct l9963e_sim {
+    l9963e_port_t port;
+    uint32_t now_us;
+    uint32_t byte_time_us;    /* SPI byte duration, default 2 us */
+    uint8_t n_devices;
+    l9963e_sim_dev_t dev[L9963E_SIM_MAX_DEV];
+
+    /* L9963T */
+    bool txen;
+    bool isofreq_pin;
+    bool txamp_pin;
+    bool dis_pin;
+    l9963e_iso_freq_t tx_freq;           /* frequency the next transmitted frame uses */
+    l9963e_sim_answer_t inflight[L9963E_SIM_QUEUE];
+    uint8_t rxq[L9963E_SIM_QUEUE][5];
+    uint8_t rxq_head;
+    uint8_t rxq_count;
+    bool bcast_echo;                     /* L9963T PHY: devices echo broadcasts (default false) */
+
+    /* direct SPI master unit */
+    uint8_t master_out[5];
+    bool master_has_answer;
+    uint32_t master_ready_us;
+
+    /* fault injection (decremented when applied) */
+    uint32_t inject_corrupt;             /* flip a bit in the next n answers */
+    uint32_t inject_drop;                /* drop the next n answers */
+    uint8_t inject_burst_drop_index;     /* drop this frame index of the next burst (0xFF = off) */
+    uint32_t inject_stale;               /* push n stale frames into the RX queue */
+    bool rc_broken;                      /* devices do not mirror the rolling counter */
+
+    /* observations */
+    uint32_t frames;
+    uint32_t commands;
+    uint32_t broadcasts;
+    uint32_t gap_violations;             /* command while an answer was still travelling */
+    uint32_t rc_seen[2];                 /* rolling counter values received */
+    uint32_t wake_frames;
+} l9963e_sim_t;
+
+/**
+ * @brief Create a powered, sleeping chain of @p n devices.
+ * @param phy      L9963E_PHY_L9963T or L9963E_PHY_DIRECT_SPI
+ * @param has_txen L9963T TXEN pin wired
+ * @param has_bne  L9963T BNE pin wired
+ */
+void l9963e_sim_init(l9963e_sim_t *s, uint8_t n, l9963e_phy_t phy, bool has_txen, bool has_bne);
+
+/** Port to pass to l9963e_init(). */
+const l9963e_port_t *l9963e_sim_port(l9963e_sim_t *s);
+
+/** Let virtual time pass (conversions finish, timeouts expire). */
+void l9963e_sim_advance(l9963e_sim_t *s, uint32_t us);
+
+/** Set a cell voltage in millivolt (dev 1..n, cell 1..14). */
+void l9963e_sim_set_cell_mv(l9963e_sim_t *s, uint8_t dev, uint8_t cell, uint32_t mv);
+
+/** Set a GPIO input voltage in millivolt (gpio 3..9) and VTREF (gpio 0). */
+void l9963e_sim_set_gpio_mv(l9963e_sim_t *s, uint8_t dev, uint8_t gpio, uint32_t mv);
+
+/** Set the shunt voltage in nanovolt. */
+void l9963e_sim_set_isense_nv(l9963e_sim_t *s, uint8_t dev, int32_t nv);
+
+/** Direct register access for test setup / inspection. */
+uint32_t *l9963e_sim_reg(l9963e_sim_t *s, uint8_t dev, uint8_t addr);
+
+/**
+ * @brief Shortcut for link tests: all devices awake, addressed 1..n, ISOH enabled
+ *        (except the top one) and running at @p f. Pins are set to match.
+ */
+void l9963e_sim_force_addressed(l9963e_sim_t *s, l9963e_iso_freq_t f);
+
+/** Put the whole chain to sleep and clear chip IDs (as after power-on). */
+void l9963e_sim_power_cycle(l9963e_sim_t *s);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* L9963E_SIM_H */

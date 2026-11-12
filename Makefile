@@ -53,7 +53,9 @@ UNITY_DIR  := test/vendor/unity
 CFLAGS_TEST := $(CSTD) -Wall -Wextra -Werror $(OPT) $(INC) -I$(UNITY_DIR) -Itest/unit -DUNITY_INCLUDE_DOUBLE \
                $(SAN_FLAGS) $(COV_FLAGS) $(EXTRA_CFLAGS)
 TESTS      := $(patsubst test/unit/%.c,%,$(wildcard test/unit/test_*.c))
-TEST_BINS  := $(patsubst %,$(BUILD)/test/%$(EXE),$(TESTS))
+SIM_TESTS  := $(patsubst test/sim/%.c,%,$(wildcard test/sim/test_*.c))
+TEST_BINS  := $(patsubst %,$(BUILD)/test/%$(EXE),$(TESTS)) $(patsubst %,$(BUILD)/test/sim_%$(EXE),$(SIM_TESTS))
+SIM_SRC    := $(wildcard sim/*.c)
 
 .PHONY: all lib shared test py gen gen-check cross coverage misra fuzz fuzz-libfuzzer ci clean
 
@@ -76,6 +78,10 @@ $(BUILD)/unity.o: $(UNITY_DIR)/unity.c
 $(BUILD)/test/%$(EXE): test/unit/%.c $(BUILD)/libl9963e.a $(BUILD)/unity.o $(wildcard test/unit/*.h)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_TEST) $< $(BUILD)/unity.o $(BUILD)/libl9963e.a -o $@
+
+$(BUILD)/test/sim_%$(EXE): test/sim/%.c $(SIM_SRC) $(BUILD)/libl9963e.a $(BUILD)/unity.o $(wildcard test/sim/*.h sim/*.h)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_TEST) -Isim -Itest/sim $< $(SIM_SRC) $(BUILD)/unity.o $(BUILD)/libl9963e.a -o $@
 
 test: $(TEST_BINS)
 	@fail=0; for t in $(TEST_BINS); do echo "== $$t"; ./$$t || fail=1; done; \
