@@ -13,7 +13,7 @@ Stand: 2026-11-12. Plan: [plan.md](plan.md). Dieses Dokument wird bei jedem Meil
 | M4 | Balancing, GPIO, Strom/Coulomb Counter, Grenzwerte | ✅ fertig |
 | M5 | Diagnose, Selbsttests, Trimming, NVM | ✅ fertig |
 | M6 | C++-Wrapper, Einsteiger-Doku, Beispiele, CI-Ausbau | 🔄 in Arbeit |
-| M7 | AMS-Migration (Submodul, SPC58-Port, `BMS63EN_lib.cpp`, Feature-Flag) | ⏳ als nächstes |
+| M7 | AMS-Migration (Submodul, SPC58-Port, `BMS63EN_lib.cpp`, Feature-Flag) | ✅ umgesetzt (AMS-Branch `feat/l9963e-lib`, Flag standardmäßig aus) |
 | HW | Hardware-Tests jeder Funktion | ⏳ nach M7, durch den User |
 
 ## Testergebnis (lokal, Windows/MinGW GCC 13)
@@ -21,7 +21,7 @@ Stand: 2026-11-12. Plan: [plan.md](plan.md). Dieses Dokument wird bei jedem Meil
 | Testart | Ergebnis |
 |---|---|
 | Unity Unit-Tests (`test/unit`) | 48 Tests, alle grün |
-| Unity Simulator-Tests (`test/sim`) | 70 Tests, alle grün |
+| Unity Simulator-Tests (`test/sim`) | 71 Tests, alle grün |
 | Python-Referenzmodell + Hypothesis (`test/py`) | 11 Property-Tests (je bis 5000 Fälle), alle grün |
 | Fuzzer `fuzz_frame` (Standalone) | 1 000 000 Eingaben ohne Invariantenverletzung |
 | Zeilenabdeckung frame/timing/common | 100 % (Stand M1) |
@@ -30,6 +30,9 @@ Stand: 2026-11-12. Plan: [plan.md](plan.md). Dieses Dokument wird bei jedem Meil
 
 CI: `.gitlab-ci.yml` ohne Runner-Tags; der Gruppen-Runner `tets187` (Docker) übernimmt die Jobs,
 sobald er online ist. Bis dahin bleiben Pipelines auf „pending“.
+
+AMS-Seite (Branch `feat/l9963e-lib`): Firmware baut mit `USE_L9963E_LIB` an und aus warnungsfrei
+(PowerPC GCC 4.9.4); 11 GoogleTest-Fälle prüfen die AMS-Fassade `BMS63EN_lib.cpp` gegen den Simulator.
 
 ## Modulübersicht
 
@@ -97,12 +100,26 @@ Siehe [errata.md](errata.md). Kurz:
 ## Offene Punkte / benötigt vom User
 
 - Aktuelle PDFs von st.com in `ams-master/datasheets/` (Datenblatt-Revision > 12?, Errata, ANs).
-- Prüfen, ob BNE (L9963T Pin 8) und TXEN am Master-PCB am MCU liegen → bestimmt den Link-Modus.
+- BNE (L9963T Pin 8) liegt am Master-PCB auf PA2, das AutoDevKit aber als Push-Pull-Ausgang
+  konfiguriert (Gegeneinandertreiben mit dem L9963T). Bis PA2 als Eingang konfiguriert ist, nutzt
+  der AMS-Port BNE nicht. TXEN (PA4) wird genutzt.
 - Hardware-Tests nach M7 (Testmatrix [test-matrix.md](test-matrix.md)).
+
+## M7 im AMS (Branch `feat/l9963e-lib`)
+
+| Datei | Inhalt |
+|---|---|
+| `lib/l9963e-lib` | dieses Repo als Submodul, Quellen über `user.mak` |
+| `source/config/L9963Config.cpp` | zentrale Konfiguration aus `config.h`/`thresholds.h`/`features.h` |
+| `source/wrapper/L9963Port.cpp` | SPC58-Port: `SPID6`, TXEN/ISOFREQ/DIS/FAULT, `System`-Zeit |
+| `source/wrapper/BMS63EN_lib.cpp` | komplette `BMS63EN::`-API mit der Library, hinter `USE_L9963E_LIB` |
+| `test/test_bms/test_l9963e_lib.cpp` | Host-Test der Fassade gegen den Simulator |
+
+Neu in der Library dafür: `l9963e_go_to_sleep(dev)` (GO2SLP an ein einzelnes Device).
+Details und Funde für die Hardware-Tests: `docs/l9963e-lib.md` im AMS.
 
 ## Nächste Schritte
 
-1. M6: C++-Wrapper (`cpp/l9963e.hpp`), Einsteiger-Doku (getting-started, porting, configuration,
+1. Hardware-Tests jeder Funktion mit dem AMS (`USE_L9963E_LIB true`), Testmatrix abhaken.
+2. M6: C++-Wrapper (`cpp/l9963e.hpp`), Einsteiger-Doku (getting-started, porting, configuration,
    timing, diagnostics, migration-from-st), Beispiele (SPC5, STM32, Linux-spidev), Trace-Recorder.
-2. M7: AMS-Branch `feat/l9963e-lib`: Submodul, `L9963Port`, zentrale Config, `BMS63EN_lib.cpp`
-   hinter `USE_L9963E_LIB`, Host-Tests, AMS-Bugfixes.

@@ -17,3 +17,54 @@ One row per public function. SW = automated software test, HW = hardware test
 | timing | `l9963e_isqrt64` | ✔ | – | ✔ | – | – | pure math |
 | regs | generated map / `l9963e_reg_meta_find` | ✔ | – | – | – | ☐ R | reset values vs. register dump |
 | common | `l9963e_status_str` | ✔ | – | – | – | – | |
+| core | `l9963e_init` / `l9963e_get_config` / `l9963e_get_timing` / `l9963e_link_mode` | – | ✔ test_cold_start_all_port_variants | – | – | ☐ R | link mode in the log matches the wiring (TXEN/BNE) |
+| core | `l9963e_get_stats` / `l9963e_last_error` / `l9963e_gsw_faults` | – | ✔ test_failure_reports_device_and_register, test_gsw_fault_is_reported_but_read_succeeds | – | – | ☐ R | counters stay 0 in a 1 h run |
+| core | `l9963e_txn_begin` / `_read` / `_write` / `_run` / `_op_status` | – | ✔ test_pipelined_txen_needs_n_plus_1_frames, test_transaction_overflow | – | – | ☐ R O | n reads = n+1 frames on the logic analyser |
+| core | `l9963e_reg_read` / `_read_multi` | – | ✔ test_pipelined_*, test_corrupted_answer_is_retried | – | – | ☐ R | register dump vs. ST driver dump |
+| core | `l9963e_reg_write` / `_update` | – | ✔ test_write_is_verified_and_shadowed, test_update_uses_shadow_without_read, test_read_only_bits_are_refused | – | – | ☐ R | write, read back, compare |
+| core | `l9963e_shadow_get` / `_invalidate` / `_verify` | – | ✔ test_shadow_verify_detects_unexpected_reset | – | – | ☐ R | power-cycle one slave, verify reports it |
+| core | `l9963e_burst_read` | – | ✔ test_burst_0x78_matches_registers, test_missing_burst_frame_is_detected_and_retried, test_burst_bne_mode | – | ✔ fuzz_frame | ☐ R O | burst values = single reads; frame count on the analyser |
+| core | `l9963e_link_resync` | – | ✔ test_stale_queue_after_mcu_reset_is_resynchronised | – | – | ☐ R | MCU reset during traffic, next read is correct |
+| core | `l9963e_link_set_freq` / `l9963e_link_send_raw` | – | ✔ test_link_frequency_mismatch_breaks_communication, test_sleep_and_wake_again | – | – | ☐ O | ISOFREQ pin level on the scope |
+| core | inter-frame timing (all of the above) | ✔ test_timing | ✔ test_respects_inter_frame_delay_at_every_size, test_wait_is_only_the_remaining_gap, test_too_short_override_is_detected | ✔ | – | ☐ O | measure the gap NCS to NCS, slow and fast |
+| core | rolling counter | – | ✔ test_rolling_counter_detects_repeated_answers | – | – | ☐ R | `stats.rolling` stays 0; if it rises on every frame set `cfg.chain.rolling_counter = false` |
+| chain | `l9963e_chain_start` / `_poll` / `_start_blocking` / `_state` / `_found_mask` | – | ✔ test_cold_start_all_port_variants, test_start_with_31_devices_fast, test_start_is_non_blocking, test_start_times_out_with_missing_device | – | – | ☐ R O | all slaves found; unplug the top slave and the mask shows it |
+| chain | recovery after MCU reset (probe both speeds) | – | ✔ test_recovery_after_mcu_reset_with_fast_chain, test_recovery_without_reset_keeps_running_chain | – | – | ☐ R | reset the MCU while running fast, chain comes back |
+| chain | `l9963e_config_apply` / `l9963e_config_update` | – | ✔ test_config_is_written_and_verified, test_config_update_at_runtime | – | – | ☐ R | register dump = configuration |
+| chain | `l9963e_chain_probe` | – | ✔ test_recovery_* | – | – | ☐ R |  |
+| chain | `l9963e_set_iso_freq` | – | ✔ test_runtime_speed_switch_both_directions, test_speed_switch_refused_when_locked | – | – | ☐ R O | LV/HV switch without errors; bit rate on the scope |
+| chain | `l9963e_set_comm_timeout` / `l9963e_keepalive` | – | ✔ test_fsm_status_and_comm_timeout_setter, test_restart_after_comm_timeout_sleep | – | – | ☐ O | stop polling: slaves sleep after the configured time (current draw) |
+| chain | `l9963e_chain_sleep` / `l9963e_go_to_sleep` | – | ✔ test_sleep_and_wake_again, test_go_to_sleep_single_device | – | – | ☐ O | slave supply current drops |
+| chain | `l9963e_soft_reset` / `l9963e_fsm_status` | – | ✔ test_soft_reset_single_and_all, test_fsm_status_and_comm_timeout_setter | – | – | ☐ R | chip ID 0 after reset, wake-up source |
+| chain | fault line settings (FAULTH, heartbeat) | – | ✔ test_fault_line_settings_per_position | – | – | ☐ O | FAULT pin on the scope (heartbeat period) |
+| meas | `l9963e_meas_start` / `_wait_us` / `_poll` / `_wait` | – | ✔ test_cells_after_broadcast_conversion, test_poll_reports_busy_during_conversion, test_wait_time_includes_current_sync, test_conversion_refused_in_cyclic_mode | – | – | ☐ R | conversion time vs. DS Table 38 |
+| meas | `l9963e_meas_read_cells` / `l9963e_decode_burst_78` | – | ✔ test_cells_after_broadcast_conversion, test_burst_0x78_matches_registers | – | ✔ | ☐ R | cell voltages vs. multimeter (2 mV) |
+| meas | `l9963e_meas_read_gpios` | – | ✔ test_gpio_ratiometric_and_absolute | – | – | ☐ R | NTC temperatures vs. thermometer |
+| meas | `l9963e_meas_read_aux` / `l9963e_decode_burst_7b` | – | ✔ test_aux_burst_and_coulomb_counter | – | ✔ | ☐ R | chip temperature plausible, GPIO = single reads |
+| meas | `l9963e_meas_convert_and_read` | – | ✔ test_convert_and_read_helper | – | – | ☐ R |  |
+| bal | `l9963e_bal_set_mode` / `_set_cells` / `_start` / `_stop` / `_info` / `_balance` | – | ✔ test_manual_balancing_start_change_stop, test_other_bal1_changes_do_not_restart_balancing, test_balancing_parameter_checks | – | – | ☐ R O | balancing LEDs / resistor temperature of exactly the selected cells |
+| bal | `l9963e_bal_set_time` / `_set_times` (timed) | ✔ test_conv | ✔ test_timed_balancing_runs_to_end | – | – | ☐ O | cell stops after the programmed time (stopwatch) |
+| bal | `l9963e_bal_set_silent` | – | ✔ test_timed_balancing_runs_to_end | – | – | ☐ O | balancing continues while the chain sleeps |
+| gpio | `l9963e_gpio_set_mode` / `_write` / `_read_inputs` | – | ✔ test_gpio_modes_outputs_inputs | – | – | ☐ O | output level with a multimeter, input with a jumper |
+| gpio | `l9963e_gpio_set_limits` / `_faults` | ✔ test_conv | ✔ test_gpio_limits_and_faults | – | – | ☐ R | heat/cool an NTC (or resistor decade) past the limit |
+| current | `l9963e_cc_enable` / `_reset` / `_read` / `l9963e_current_read` | ✔ test_conv | ✔ test_current_and_coulomb_counter, test_negative_current | ✔ | – | ☐ R | only if a shunt is fitted on the slave |
+| current | `l9963e_current_set_limits` | ✔ test_conv | ✔ test_overcurrent_limits | – | – | ☐ R | only with shunt |
+| limits | `l9963e_limits_set_vcell` / `_vsum` / `_bal_uv` | ✔ test_conv | ✔ test_runtime_limits, test_thresholds_trigger_flags | ✔ | – | ☐ R | lab supply on one cell input past the limit sets the flag |
+| diag | `l9963e_diag_read` / `l9963e_decode_burst_7a` / `l9963e_faults_any` | – | ✔ test_burst_7a_decodes_every_frame | – | ✔ | ☐ R | no faults on a healthy stack |
+| diag | `l9963e_diag_clear` | – | ✔ test_clear_and_no_faults | – | – | ☐ R |  |
+| diag | `l9963e_diag_open_wire` | – | ✔ test_open_wire | – | – | ☐ R O | pull one sense wire, the pin is reported |
+| diag | `l9963e_diag_hwsc` | – | ✔ test_hwsc | – | – | ☐ R | all BIST results 0 |
+| diag | `l9963e_diag_pcb_open` | – | ✔ test_pcb_open_procedure | – | – | ☐ R | series resistor in one sense line, drop visible |
+| diag | `l9963e_diag_fault_line` | – | ✔ test_fault_line_continuity, test_fault_line_needs_faulth | – | – | ☐ O | FAULT pin follows the forced fault |
+| diag | `l9963e_diag_trim_status` / `l9963e_trimming_retrigger` | – | ✔ test_trim_status_and_retrigger | – | – | ☐ R |  |
+| diag | `l9963e_nvm_read` / `l9963e_nvm_write` | – | ✔ test_nvm_write_and_read_back, test_nvm_write_refused_when_counter_used_up | – | – | ☐ R | write only on a spare slave (max. 32 writes!) |
+| config | `l9963e_config_default` / `l9963e_config_validate` | ✔ test_config | – | – | – | – | pure software |
+| conv | `l9963e_conv_*` (all conversions) | ✔ test_conv | – | ✔ | – | – | pure math, checked against DS tables |
+
+## AMS integration (repository ams-master)
+
+`test/test_bms/test_l9963e_lib.cpp` (GoogleTest, host) runs the AMS facade `BMS63EN_lib.cpp` with
+the central configuration against the simulator: start-up, configuration in the chip, voltages,
+temperatures, balancing, fault registers, speed switch, error counting, MCU-reset recovery,
+missing slave. The HW column above is filled in during the bench tests with the AMS
+(`USE_L9963E_LIB true`).

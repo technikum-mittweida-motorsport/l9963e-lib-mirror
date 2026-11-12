@@ -57,3 +57,13 @@ Found while transcribing the burst layouts from DS Tables 24-26 (checked against
 - `AMS_TranslateBalMask`: `mask & 0xff00 << 3` (precedence) - `CellMask2AMS` is correct.
 - `AMS_BMS63EN_UpdateBalancing`: `if (!conv && false)` disables the check.
 - `getSlaveID` reads once per retry although the protocol is out-of-frame.
+- `EnableCommTimeout` / `DisableCommTimeout` pass `dev + DEV1` to the ST driver although the
+  callers already use 1-based device numbers (wrong device, device N+1 does not exist).
+- `StartSleepBalancing` starts MANUAL balancing and sets `slp_bal_conf`; DS §4.7.4 describes
+  balancing during sleep for TIMED balancing only (`l9963e_bal_set_silent()` refuses it otherwise).
+- `StartSleepBalancing` sends GO2SLP device by device from the bottom: a sleeping unit stops
+  forwarding frames, the upper units then only fall asleep via the communication timeout.
+  `l9963e_chain_sleep()` (one broadcast) avoids this.
+- Board configuration (AutoDevKit `board.c`): MCU pad PA2, wired to L9963T BNE, is a push-pull
+  output driven low. In slave mode BNE is an output of the L9963T, so both drive the line.
+- Host tests: `test/targets.mak` concatenates the C and C++ source lists without a space.
