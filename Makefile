@@ -17,6 +17,9 @@
 ifeq ($(origin CC),default)
   CC := gcc
 endif
+ifeq ($(origin CXX),default)
+  CXX := g++
+endif
 BUILD   ?= build
 SANITIZE ?= auto
 
@@ -85,6 +88,30 @@ $(BUILD)/test/sim_%$(EXE): test/sim/%.c $(SIM_SRC) $(SRC) $(BUILD)/unity.o $(wil
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_TEST) $(SIM_DEFS) -Isim -Itest/sim -Isrc $< $(SIM_SRC) $(SRC) $(BUILD)/unity.o -o $@
 
+# C++ wrapper tests (cpp/l9963e.hpp): library + simulator as a C archive, test as C++11
+# without exceptions/RTTI like on an embedded target
+CXXFLAGS_TEST := -std=c++11 -fno-exceptions -fno-rtti -Wall -Wextra -Werror -pedantic $(OPT) $(INC) -Icpp -Isim \
+                 -I$(UNITY_DIR) -DUNITY_INCLUDE_DOUBLE $(SAN_FLAGS) $(EXTRA_CFLAGS)
+SIMLIB_OBJ := $(patsubst src/%.c,$(BUILD)/simobj/%.o,$(SRC)) $(patsubst sim/%.c,$(BUILD)/simobj/%.o,$(SIM_SRC))
+CPP_TESTS  := $(patsubst test/cpp/%.cpp,%,$(wildcard test/cpp/test_*.cpp))
+CPP_BINS   := $(patsubst %,$(BUILD)/test/cpp_%$(EXE),$(CPP_TESTS))
+TEST_BINS  += $(CPP_BINS)
+
+$(BUILD)/simobj/%.o: src/%.c $(wildcard include/l9963e/*.h src/*.h)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_TEST) $(SIM_DEFS) -Isim -Isrc -c $< -o $@
+
+$(BUILD)/simobj/%.o: sim/%.c $(wildcard include/l9963e/*.h sim/*.h)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_TEST) $(SIM_DEFS) -Isim -Isrc -c $< -o $@
+
+$(BUILD)/libl9963e_sim.a: $(SIMLIB_OBJ)
+	$(AR) rcs $@ $^
+
+$(BUILD)/test/cpp_%$(EXE): test/cpp/%.cpp cpp/l9963e.hpp $(BUILD)/libl9963e_sim.a $(BUILD)/unity.o
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_TEST) $< $(BUILD)/unity.o $(BUILD)/libl9963e_sim.a -o $@
+
 test: $(TEST_BINS)
 	@fail=0; for t in $(TEST_BINS); do echo "== $$t"; ./$$t || fail=1; done; \
 	 if [ $$fail -ne 0 ]; then echo "UNIT TESTS FAILED"; exit 1; else echo "ALL UNIT TESTS PASSED"; fi
@@ -114,10 +141,14 @@ gen-check:
 
 # ---- big-endian cross compile check (PowerPC e200z4 VLE, the AMS target compiler) ----
 PPC_GCC ?= ppc-freevle-eabi-gcc
+PPC_GXX ?= $(patsubst %gcc,%g++,$(patsubst %gcc.exe,%g++.exe,$(PPC_GCC)))
 PPC_FLAGS := -mcpu=e200z4 -mvle -meabi -msdata=none -std=c99 -Wall -Wextra -Werror -pedantic -Wconversion -O2 $(INC)
+PPC_CXXFLAGS := -mcpu=e200z4 -mvle -meabi -msdata=none -std=gnu++11 -fno-exceptions -fno-rtti -Wall -Wextra -Werror -O2 \
+                $(INC) -Icpp
 cross:
 	@mkdir -p $(BUILD)/ppc
 	@for s in $(SRC); do echo "PPC $$s"; "$(PPC_GCC)" $(PPC_FLAGS) -c $$s -o $(BUILD)/ppc/$$(basename $$s .c).o || exit 1; done
+	@echo "PPC cpp/l9963e.hpp"; "$(PPC_GXX)" $(PPC_CXXFLAGS) -x c++ -fsyntax-only cpp/l9963e.hpp
 	@echo "CROSS BUILD OK"
 
 coverage:
