@@ -30,6 +30,7 @@ unit-tests:
   stage: test
   script:
     - make all SANITIZE=1
+    - make example SANITIZE=1
 
 python-model:
   <<: *deps

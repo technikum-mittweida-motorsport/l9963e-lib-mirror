@@ -60,7 +60,7 @@ SIM_TESTS  := $(patsubst test/sim/%.c,%,$(wildcard test/sim/test_*.c))
 TEST_BINS  := $(patsubst %,$(BUILD)/test/%$(EXE),$(TESTS)) $(patsubst %,$(BUILD)/test/sim_%$(EXE),$(SIM_TESTS))
 SIM_SRC    := $(wildcard sim/*.c)
 
-.PHONY: all lib shared test py gen gen-check cross coverage misra fuzz fuzz-libfuzzer ci clean
+.PHONY: all lib shared test example py gen gen-check cross coverage misra fuzz fuzz-libfuzzer ci clean
 
 all: lib test
 
@@ -111,6 +111,14 @@ $(BUILD)/libl9963e_sim.a: $(SIMLIB_OBJ)
 $(BUILD)/test/cpp_%$(EXE): test/cpp/%.cpp cpp/l9963e.hpp $(BUILD)/libl9963e_sim.a $(BUILD)/unity.o
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS_TEST) $< $(BUILD)/unity.o $(BUILD)/libl9963e_sim.a -o $@
+
+# host example against the simulator (docs/getting-started.md)
+$(BUILD)/example/host-sim$(EXE): examples/host-sim/main.c $(BUILD)/libl9963e_sim.a
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_TEST) -Isim $< $(BUILD)/libl9963e_sim.a -o $@
+
+example: $(BUILD)/example/host-sim$(EXE)
+	./$(BUILD)/example/host-sim$(EXE)
 
 test: $(TEST_BINS)
 	@fail=0; for t in $(TEST_BINS); do echo "== $$t"; ./$$t || fail=1; done; \
@@ -183,7 +191,7 @@ misra:
 	$(CPPCHECK) --std=c99 --enable=warning,style,performance,portability --addon=misra --inline-suppr \
 	  --suppressions-list=tools/misra/suppressions.txt --error-exitcode=1 -Iinclude src
 
-ci: gen-check all py misra
+ci: gen-check all example py misra
 
 clean:
 	rm -rf $(BUILD)
