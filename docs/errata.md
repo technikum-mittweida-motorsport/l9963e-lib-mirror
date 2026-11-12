@@ -38,3 +38,22 @@ Found while cross-checking. None of them are copied into this library.
 DS Table 30 lists five fixed frames (default, not expected, timeout, busy, CRC error). All five
 carry a CRC that is valid under the documented polynomial and seed, which makes them a
 datasheet-provided test vector for the CRC implementation (`test_frame.c`, `test_frame_props.py`).
+
+## Differences to the Squadra Corse L9963E_lib
+
+Found while transcribing the burst layouts from DS Tables 24-26 (checked against the rendered pages):
+
+- `L9963E_0x7ABurstTypeDef.Frame1`: bit order wrong from bit 7 upwards. DS: VREG_OV bit 7, VREG_UV 8,
+  VTREF_OV 9, VTREF_UV 10, VDIG_OV 11, VANA_OV 12, Otchip 13, sense_minus_open 14, sense_plus_open 15,
+  TCYCLE_OVF 16, OVR_LATCH 17. Squadra places VREG_OV at bit 16 and shifts the others down.
+- `L9963E_0x7BBurstTypeDef.Frame14`: DS has GPIO3_UT at bit 17 down to GPIO9_UT at bit 11, then bal_on 10,
+  eof_bal 9, OTchip 8, TempChip 7..0. Squadra has TempChip at 0..7 followed by GPIO3_UT at bit 8 (reversed).
+- The register map itself (92 registers, 600 fields) matches ours exactly.
+
+## Findings in the existing AMS code (ams-master)
+
+- `SetWdTimeBalTimer` / `SetTimedBalTimer` write `TimedBalTimer` / `WDTimedBalTimer`, which are read-only (DS p.103).
+- `commtimeout_t` lists 3 values; `CommTimeout` is 2 bits wide (32 ms / 256 ms / 1024 ms / 2048 ms, DS Table 11).
+- `AMS_TranslateBalMask`: `mask & 0xff00 << 3` (precedence) - `CellMask2AMS` is correct.
+- `AMS_BMS63EN_UpdateBalancing`: `if (!conv && false)` disables the check.
+- `getSlaveID` reads once per retry although the protocol is out-of-frame.
