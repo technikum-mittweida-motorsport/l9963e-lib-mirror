@@ -1,0 +1,3250 @@
+source: DS13636 Rev 12 (Nov 2022), chapter 5, Table 72
+registers:
+- name: DEV_GEN_CFG
+  addr: '0x01'
+  page: 102
+  fields:
+  - name: chip_ID
+    pos: 13
+    width: 5
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: All 0s → No address (Init state) X → Dev ID of SPI Protocol (L9963E SPI Protocol Details)
+  - name: isotx_en_h
+    pos: 12
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → ISOH port disabled 1 → ISOH port enabled
+  - name: out_res_tx_iso
+    pos: 10
+    width: 2
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Selects ISOH/L port differential signal amplitude See Table 18
+  - name: iso_freq_sel
+    pos: 8
+    width: 2
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: Selects ISOH/L port carrier frequency See Table 18
+  - name: HeartBeatCycle
+    pos: 4
+    width: 3
+    access: RW
+    reset: '0x4'
+    reset_src: A
+    desc: Selects heartbeat period See Table 37
+  - name: FaultH_EN
+    pos: 3
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Enables FAULTH receiver See Table 36
+  - name: HeartBeat_En
+    pos: 2
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: Enables Heartbeat generation See Table 36
+  - name: Farthest_Unit
+    pos: 1
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Configures the unit as the stack topmost See Table 36
+  - name: FaultL_force
+    pos: 0
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → FAULTL not forced high 1 → FAULTL forced high
+- name: fastch_baluv
+  addr: '0x02'
+  page: 103
+  fields:
+  - name: CommTimeout
+    pos: 16
+    width: 2
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Configures the communication timeout See Table 11
+  - name: Gpio_fastchg_OT_delta_thr
+    pos: 8
+    width: 8
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines the fastcharge overtemperature threshold See Table 48
+  - name: Vcell_bal_UV_delta_thr
+    pos: 0
+    width: 8
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines the balancing undervoltage threshold See Table 39
+- name: Bal_1
+  addr: '0x03'
+  page: 103
+  fields:
+  - name: comm_timeout_dis
+    pos: 17
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Communication timeout enabled 1 → Communication timeout disabled
+  - name: slp_bal_conf
+    pos: 16
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Silent balancing disabled 1 → Silent balancing enabled
+  - name: bal_start
+    pos: 15
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 10 → balancing start 01 → balancing stop Others → no effect
+  - name: bal_stop
+    pos: 14
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: TimedBalTimer
+    pos: 7
+    width: 7
+    access: RO
+    reset: '0x0'
+    reset_src: A
+    desc: Balancing timer. Resolution depends on TimedBalacc See Table 43
+  - name: WDTimedBalTimer
+    pos: 0
+    width: 7
+    access: RO
+    reset: '0x0'
+    reset_src: A
+    desc: Balancing timer watchdog. Resolution depends on TimedBalacc See Table 43
+- name: Bal_2
+  addr: '0x04'
+  page: 103
+  fields:
+  - name: Balmode
+    pos: 16
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+    desc: 01 → Manual balancing 10 → Timed balancing Others → No effect
+  - name: TimedBalacc
+    pos: 15
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Selects balancing timer resolution See Table 43
+  - name: ThrTimedBalCell14
+    pos: 8
+    width: 7
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Timed balancing threshold for cell 14
+  - name: ThrTimedBalCell13
+    pos: 0
+    width: 7
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Timed balancing threshold for cell 13
+- name: Bal_3
+  addr: '0x05'
+  page: 103
+  fields:
+  - name: first_wup_done
+    pos: 17
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → First powerup not properly done 1 → First powerup ended successfully
+  - name: trimming_retrigger
+    pos: 16
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: Triggers NVM download Refer to Section  4.10.1  NVM read
+  - name: Lock_isoh_isofreq
+    pos: 15
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → isotx_en_h and iso_freq_sel are unlocked 1 → isotx_en_h and iso_freq_sel are write protected
+  - name: ThrTimedBalCell12
+    pos: 8
+    width: 7
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Timed balancing threshold for cell 12
+  - name: ThrTimedBalCell11
+    pos: 0
+    width: 7
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Timed balancing threshold for cell 11
+- name: Bal_4
+  addr: '0x06'
+  page: 104
+  fields:
+  - name: clk_mon_en
+    pos: 17
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Main oscillator monitor disabled 1 → Main oscillator monitor enabled
+  - name: clk_mon_init_done
+    pos: 15
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Main oscillator monitor not started 1 → Main oscillator monitor started
+  - name: ThrTimedBalCell10
+    pos: 8
+    width: 7
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Timed balancing threshold for cell 10
+  - name: ThrTimedBalCell9
+    pos: 0
+    width: 7
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Timed balancing threshold for cell 9
+- name: Bal_5
+  addr: '0x07'
+  page: 104
+  fields:
+  - name: transceiver_on_by_up
+    pos: 17
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Transceiver mode not forced by MCU 1 → Transceiver mode forced by MCU
+  - name: transceiver_valid_by_up
+    pos: 16
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Value on transceiver_on_by_up discarded 1 → Value on transceiver_on_by_up applied to device configuration
+  - name: ThrTimedBalCell8
+    pos: 8
+    width: 7
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Timed balancing threshold for cell 8
+  - name: ThrTimedBalCell7
+    pos: 0
+    width: 7
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Timed balancing threshold for cell 7
+- name: Bal_6
+  addr: '0x08'
+  page: 104
+  fields:
+  - name: ThrTimedBalCell6
+    pos: 8
+    width: 7
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Timed balancing threshold for cell 6
+  - name: ThrTimedBalCell5
+    pos: 0
+    width: 7
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Timed balancing threshold for cell 5
+- name: Bal_7
+  addr: '0x09'
+  page: 104
+  fields:
+  - name: ThrTimedBalCell4
+    pos: 8
+    width: 7
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Timed balancing threshold for cell 4
+  - name: ThrTimedBalCell3
+    pos: 0
+    width: 7
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Timed balancing threshold for cell 3
+- name: Bal_8
+  addr: '0x0A'
+  page: 105
+  fields:
+  - name: ThrTimedBalCell2
+    pos: 8
+    width: 7
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Timed balancing threshold for cell 2
+  - name: ThrTimedBalCell1
+    pos: 0
+    width: 7
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Timed balancing threshold for cell 1
+- name: VCELL_THRESH_UV_OV
+  addr: '0x0B'
+  page: 105
+  fields:
+  - name: threshVcellOV
+    pos: 8
+    width: 8
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines cell overvoltage threshold Cell Voltage ADC electrical See Table 39
+  - name: threshVcellUV
+    pos: 0
+    width: 8
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines cell undervoltage threshold See Table 39
+- name: VBATT_SUM_TH
+  addr: '0x0C'
+  page: 105
+  fields:
+  - name: VBATT_SUM_OV_TH
+    pos: 8
+    width: 8
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines battery stack overvoltage threshold See Table 40
+  - name: VBATT_SUM_UV_TH
+    pos: 0
+    width: 8
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines battery stack undervoltage threshold See Table 40
+- name: ADCV_CONV
+  addr: '0x0D'
+  page: 105
+  fields:
+  - name: ADC_CROSS_CHECK
+    pos: 17
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Cell open diagnostics executed during Cx open check 1 → ADC Cross check executed during Cx open check
+  - name: TCYCLE_OVF
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → No period overflow detected during cyclic conversions 1 → Period overflow detected during cyclic conversions
+  - name: SOC
+    pos: 15
+    width: 1
+    access: WO
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → No on-demand conversion 1 → Triggers on-demand conversion
+  - name: OVR_LATCH
+    pos: 14
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → No configuration override occurred 1 → Configuration override occurred
+  - name: CONF_CYCLIC_EN
+    pos: 13
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Cyclic conversions disabled 1 → Cyclic conversions enabled
+  - name: DUTY_ON
+    pos: 12
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → No conversion ongoing 1 → Conversion ongoing
+  - name: ADC_FILTER_SOC
+    pos: 9
+    width: 3
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: Determines the filter window used for on-demand conversions. See Table 39
+  - name: GPIO_CONV
+    pos: 8
+    width: 1
+    access: WO
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → GPIO conversion disabled for on- demand conversion 1 → GPIO conversion performed during on-demand conversion
+  - name: GPIO_TERM_CONV
+    pos: 7
+    width: 1
+    access: WO
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → GPIO open check disabled for on-demand conversion 1 → GPIO open check performed during on-demand conversion
+  - name: CELL_TERM_CONV
+    pos: 6
+    width: 1
+    access: WO
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Cx open check disabled for on- demand conversion 1 → Cx open check performed during on-demand conversion
+  - name: BAL_TERM_CONV
+    pos: 5
+    width: 1
+    access: WO
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Balancing open check disabled for on-demand conversion 1 → Balancing open check performed during on-demand conversion
+  - name: HWSC
+    pos: 4
+    width: 1
+    access: WO
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → HWSC disabled for on-demand conversion 1 → HWSC performed during on- demand conversion
+  - name: TCYCLE
+    pos: 1
+    width: 3
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines the period of cyclic conversions executed in Normal state. See Table 68
+  - name: CYCLIC_CONTINOUS
+    pos: 0
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Cyclic conversions triggered periodically by TCYCLE timer 1 → Cyclic conversions performed continuously
+- name: NCYCLE_PROG_1
+  addr: '0x0E'
+  page: 106
+  fields:
+  - name: T_CELL_SET
+    pos: 16
+    width: 2
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 00 → No settling time 01 → 175 μs settling time 10 → 350 μs settling time 11 → 700 μs settling time
+  - name: NCYCLE_GPIO_TERM
+    pos: 13
+    width: 3
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO open check periodicity during cyclic executions See Table 68
+  - name: NCYCLE_CELL_TERM
+    pos: 10
+    width: 3
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines Cx open check periodicity during cyclic executions See Table 68
+  - name: NCYCLE_BAL_TERM
+    pos: 7
+    width: 3
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines Balancing open check periodicity during cyclic executions See Table 68
+  - name: BAL_TIM_AUTO_PAUSE
+    pos: 6
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Balancing timer not frozen during balancing auto pause 1 → Balancing timer frozen during balancing auto pause
+  - name: BAL_AUTO_PAUSE
+    pos: 5
+    width: 1
+    access: RW
+    reset: '0x1'
+    reset_src: A
+    desc: 0 → Balancing auto pause disabled 1 → Balancing auto pause enabled
+  - name: CYCLIC_UPDATE
+    pos: 4
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Measurement registers not updated during cyclic conversions 1 → Measurement registers updated during cyclic
+      conversions
+  - name: CROSS_ODD_EVEN_CELL
+    pos: 3
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → ADCs not swapped 1 → ADCs swapped
+  - name: PCB_open_en_odd_curr
+    pos: 2
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → PCB open diagnostic current disabled on odd cells 1 → PCB open diagnostic current enabled on odd cells
+  - name: PCB_open_en_even_curr
+    pos: 1
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → PCB open diagnostic current disabled on even cells 1 → PCB open diagnostic current enabled on even cells
+- name: NCYCLE_PROG_2
+  addr: '0x0F'
+  page: 107
+  fields:
+  - name: VTREF_EN
+    pos: 17
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → VTREF regulator disabled 1 → VTREF regulator enabled
+  - name: VTREF_DYN_EN
+    pos: 16
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → VTREF regulator always ON 1 → VTREF regulator turned ON only during Voltage Conversion Routine
+  - name: NCYCLE_GPIO
+    pos: 13
+    width: 3
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO measurement periodicity during cyclic executions See Table 68
+  - name: NCYCLE_HWSC
+    pos: 10
+    width: 3
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines HWSC periodicity during cyclic executions See Table 68
+  - name: ADC_FILTER_CYCLE
+    pos: 6
+    width: 3
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines the filter window used for cyclic conversion in Normal state. See Table 39
+  - name: TCYCLE_SLEEP
+    pos: 3
+    width: 3
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines the period of cyclic conversions executed in cyclic wake up. See Table 68
+  - name: ADC_FILTER_SLEEP
+    pos: 0
+    width: 3
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines the filter window used for cyclic conversion in cyclic wake up state. See Table 39
+- name: BalCell14_7act
+  addr: '0x10'
+  page: 108
+  fields:
+  - name: BAL14
+    pos: 14
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+    desc: 10 → Balancing enabled Others → Balancing disabled
+  - name: BAL13
+    pos: 12
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+  - name: BAL12
+    pos: 10
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+  - name: BAL11
+    pos: 8
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+  - name: BAL10
+    pos: 6
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+  - name: BAL9
+    pos: 4
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+  - name: BAL8
+    pos: 2
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+  - name: BAL7
+    pos: 0
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+- name: BalCell6_1act
+  addr: '0x11'
+  page: 108
+  fields:
+  - name: BAL6
+    pos: 14
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+    desc: 10 → Balancing enabled Others → Balancing disabled
+  - name: BAL5
+    pos: 12
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+  - name: BAL4
+    pos: 10
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+  - name: BAL3
+    pos: 8
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+  - name: BAL2
+    pos: 6
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+  - name: BAL1
+    pos: 4
+    width: 2
+    access: RW
+    reset: '0x1'
+    reset_src: A
+  - name: bal_on
+    pos: 1
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: A
+    desc: See Table 42
+  - name: eof_bal
+    pos: 0
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: A
+- name: FSM
+  addr: '0x12'
+  page: 108
+  fields:
+  - name: SW_RST
+    pos: 14
+    width: 2
+    access: WO
+    reset: '0x0'
+    reset_src: B
+    desc: 10 → Triggers software reset Others → No effect
+  - name: GO2SLP
+    pos: 12
+    width: 2
+    access: WO
+    reset: '0x0'
+    reset_src: B
+    desc: 10 → Moves the device to sleep Others → No effect
+  - name: FSMstatus
+    pos: 8
+    width: 4
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: 0001 → Sleep 0010 → Init 0100 → Normal 1000 → Cyclic wake up
+  - name: wu_gpio7
+    pos: 4
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Last wake up source was not GPIO7 1 → Last wake up source was GPIO7
+  - name: wu_spi
+    pos: 3
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Last wake up source was not SPI 1 → Last wake up source was SPI
+  - name: wu_isoline
+    pos: 2
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Last wake up source was not isolated SPI 1 → Last wake up source was isolated SPI
+  - name: wu_faulth
+    pos: 1
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Last wake up source was not FAULTH 1 → Last wake up source was FAULTH
+  - name: wu_cyc_wup
+    pos: 0
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Last wake up source was not TCYCLE_SLEEP 1 → Last wake up source was TCYCLE_SLEEP
+- name: GPOxOn_and_GPI93
+  addr: '0x13'
+  page: 109
+  fields:
+  - name: GPO9on
+    pos: 17
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → GPIO forced low 1 → GPIO forced high
+  - name: GPO8on
+    pos: 16
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+  - name: GPO7on
+    pos: 15
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+  - name: GPO6on
+    pos: 14
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+  - name: GPO5on
+    pos: 13
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+  - name: GPO4on
+    pos: 12
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+  - name: GPO3on
+    pos: 11
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+  - name: GPI9
+    pos: 8
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Value read on GPIO
+  - name: GPI8
+    pos: 7
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+  - name: GPI7
+    pos: 6
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+  - name: GPI6
+    pos: 5
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+  - name: GPI5
+    pos: 4
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+  - name: GPI4
+    pos: 3
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: GPI3 Value read on
+  - name: GPI3
+    pos: 2
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+- name: GPIO9_3_CONF
+  addr: '0x14'
+  page: 110
+  fields:
+  - name: GPIO9_CONFIG
+    pos: 16
+    width: 2
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 00 → Analog input 01 → Not to be used 10 → Digital input 11 → Digital output
+  - name: GPIO8_CONFIG
+    pos: 14
+    width: 2
+    access: RW
+    reset: '0x2'
+    reset_src: A
+  - name: GPIO7_CONFIG
+    pos: 12
+    width: 2
+    access: RW
+    reset: '0x2'
+    reset_src: A
+  - name: GPIO6_CONFIG
+    pos: 10
+    width: 2
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: GPIO5_CONFIG
+    pos: 8
+    width: 2
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: GPIO4_CONFIG
+    pos: 6
+    width: 2
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: GPIO3_CONFIG
+    pos: 4
+    width: 2
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: GPIO7_WUP_EN
+    pos: 3
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → GPIO7 not used as wake up input 1 → GPIO7 used as wake up input
+- name: GPIO3_THR
+  addr: '0x15'
+  page: 110
+  fields:
+  - name: GPIO3_OT_TH
+    pos: 9
+    width: 9
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO3 overtemperature threshold See Table 48
+  - name: GPIO3_UT_TH
+    pos: 0
+    width: 9
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO3 undertemperature threshold See Table 48
+- name: GPIO4_THR
+  addr: '0x16'
+  page: 110
+  fields:
+  - name: GPIO4_OT_TH
+    pos: 9
+    width: 9
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO4 overtemperature threshold See Table 48
+  - name: GPIO4_UT_TH
+    pos: 0
+    width: 9
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO4 undertemperature threshold See Table 48
+- name: GPIO5_THR
+  addr: '0x17'
+  page: 110
+  fields:
+  - name: GPIO5_OT_TH
+    pos: 9
+    width: 9
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO5 overtemperature threshold See Table 48
+  - name: GPIO5_UT_TH
+    pos: 0
+    width: 9
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO5 undertemperature threshold See Table 48
+- name: GPIO6_THR
+  addr: '0x18'
+  page: 110
+  fields:
+  - name: GPIO6_OT_TH
+    pos: 9
+    width: 9
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO6 overtemperature threshold See Table 48
+  - name: GPIO6_UT_TH
+    pos: 0
+    width: 9
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO6 undertemperature threshold See Table 48
+- name: GPIO7_THR
+  addr: '0x19'
+  page: 111
+  fields:
+  - name: GPIO7_OT_TH
+    pos: 9
+    width: 9
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO7 overtemperature threshold See Table 48
+  - name: GPIO7_UT_TH
+    pos: 0
+    width: 9
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO7 undertemperature threshold See Table 48
+- name: GPIO8_THR
+  addr: '0x1A'
+  page: 111
+  fields:
+  - name: GPIO8_OT_TH
+    pos: 9
+    width: 9
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO8 overtemperature threshold See Table 48
+  - name: GPIO8_UT_TH
+    pos: 0
+    width: 9
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO8 undertemperature threshold See Table 48
+- name: GPIO9_THR
+  addr: '0x1B'
+  page: 111
+  fields:
+  - name: GPIO9_OT_TH
+    pos: 9
+    width: 9
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO9 overtemperature threshold See Table 48
+  - name: GPIO9_UT_TH
+    pos: 0
+    width: 9
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines GPIO9 undertemperature threshold See Table 48
+- name: VCELLS_EN
+  addr: '0x1C'
+  page: 111
+  fields:
+  - name: VCELL14_EN
+    pos: 13
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Cell disabled 1 → Cell enabled
+  - name: VCELL13_EN
+    pos: 12
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL12_EN
+    pos: 11
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL11_EN
+    pos: 10
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL10_EN
+    pos: 9
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL9_EN
+    pos: 8
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL8_EN
+    pos: 7
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL7_EN
+    pos: 6
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL6_EN
+    pos: 5
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL5_EN
+    pos: 4
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: VCELL4_EN 0 → Cell disabled 1 → Cell enabled
+  - name: VCELL4_EN
+    pos: 3
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL3_EN
+    pos: 2
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL2_EN
+    pos: 1
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL1_EN
+    pos: 0
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+- name: Faultmask
+  addr: '0x1D'
+  page: 112
+  fields:
+  - name: VCELL14_BAL_UV_MSK
+    pos: 13
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Balancing undervoltage not masked 1 → Balancing undervoltage masked
+  - name: VCELL13_BAL_UV_MSK
+    pos: 12
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL12_BAL_UV_MSK
+    pos: 11
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL11_BAL_UV_MSK
+    pos: 10
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL10_BAL_UV_MSK
+    pos: 9
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL9_BAL_UV_MSK
+    pos: 8
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL8_BAL_UV_MSK
+    pos: 7
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL7_BAL_UV_MSK
+    pos: 6
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL6_BAL_UV_MSK
+    pos: 5
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL5_BAL_UV_MSK
+    pos: 4
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL4_BAL_UV_MSK
+    pos: 3
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL3_BAL_UV_MSK
+    pos: 2
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL2_BAL_UV_MSK
+    pos: 1
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: VCELL1_BAL_UV_MSK
+    pos: 0
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+- name: Faultmask2
+  addr: '0x1E'
+  page: 112
+  fields:
+  - name: EEPROM_DWNLD_DONE
+    pos: 17
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → NVM not downloaded 1 → NVM downloaded
+  - name: EEPROM_CRC_ERR_SECT_0
+    pos: 16
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → No CRC error in trimming data 1 → CRC error in trimming data
+  - name: EEPROM_CRC_ERRMSK_SECT_0
+    pos: 15
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → CRC error in trimming data not masked 1 → CRC error in trimming data masked
+  - name: EEPROM_CRC_ERR_CAL_RAM
+    pos: 14
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → No CRC error in voltage calibration data 1 → CRC error in voltage calibration data
+  - name: EEPROM_CRC_ERRMSK_CAL_RAM
+    pos: 13
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → CRC error in voltage calibration data not masked 1 → CRC error in voltage calibration data masked
+  - name: EEPROM_CRC_ERR_CAL_FF
+    pos: 12
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → No CRC error in current calibration data 1 → CRC error in current calibration data
+  - name: EEPROM_CRC_ERRMSK_CAL_FF
+    pos: 11
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → CRC error in current calibration data not masked 1 → CRC error in current calibration data masked
+  - name: RAM_CRC_ERR
+    pos: 10
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → No CRC error in RAM content 1 → CRC error in RAM content
+  - name: RAM_CRC_ERRMSK
+    pos: 9
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → CRC error in RAM content not masked 1 → CRC error in RAM content masked
+  - name: trim_dwnl_tried
+    pos: 8
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → No attempt to download NVM was executed 1 → Attempt to download NVM executed
+  - name: TrimmCalOk
+    pos: 7
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Trimming and calibration data are corrupted 1 → Trimming and calibration data are integer
+  - name: Gpio9_fastchg_OT_MSK
+    pos: 6
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → GPIO fast charge overtemperature not masked 1 → GPIO fast charge overtemperature masked
+  - name: Gpio8_fastchg_OT_MSK
+    pos: 5
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: Gpio7_fastchg_OT_MSK
+    pos: 4
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: Gpio6_fastchg_OT_MSK
+    pos: 3
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: Gpio5_fastchg_OT_MSK
+    pos: 2
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: Gpio4_fastchg_OT_MSK
+    pos: 1
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: Gpio3_fastchg_OT_MSK
+    pos: 0
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+- name: CSA_THRESH_NORM
+  addr: '0x1F'
+  page: 113
+  fields:
+  - name: adc_ovc_curr_threshold_norm
+    pos: 0
+    width: 18
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines the CSA overcurrent threshold in Normal state See Table 41
+- name: CSA_GPIO_MSK
+  addr: '0x20'
+  page: 113
+  fields:
+  - name: adc_ovc_curr_threshold_sleep
+    pos: 13
+    width: 5
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: Determines the CSA overcurrent threshold in Cyclic wake up state See Table 41
+  - name: CoulombCounter_en
+    pos: 12
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Coulomb Counter disabled 1 → Coulomb Counter enabled
+  - name: ovc_sleep_msk
+    pos: 11
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → CSA overcurrent in cyclic wake up not masked 1 → CSA overcurrent in cyclic wake up masked
+  - name: ovc_norm_msk
+    pos: 10
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → CSA overcurrent in normal not masked 1 → CSA overcurrent in normal masked
+  - name: sense_plus_open
+    pos: 9
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Open failure not detected on CSA non-inverting input 1 → Open failure detected on CSA non-inverting input
+  - name: sense_minus_open
+    pos: 8
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Open failure not detected on CSA inverting input 1 → Open failure detected on CSA inverting input
+  - name: Gpio9_OT_UT_MSK
+    pos: 6
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → GPIO over/under temperature not masked 1 → GPIO over/under temperature masked
+  - name: Gpio8_OT_UT_MSK
+    pos: 5
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: Gpio7_OT_UT_MSK
+    pos: 4
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: Gpio6_OT_UT_MSK
+    pos: 3
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: Gpio5_OT_UT_MSK
+    pos: 2
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: Gpio4_OT_UT_MSK
+    pos: 1
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+  - name: Gpio3_OT_UT_MSK
+    pos: 0
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+- name: Vcell1
+  addr: '0x21'
+  page: 114
+  fields:
+  - name: d_rdy_Vcell1
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VCell1
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Cell 1 voltage measurement
+- name: Vcell2
+  addr: '0x22'
+  page: 114
+  fields:
+  - name: d_rdy_Vcell2
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VCell2
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Cell 2 voltage measurement
+- name: Vcell3
+  addr: '0x23'
+  page: 114
+  fields:
+  - name: d_rdy_Vcell3
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VCell3
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Cell 3 voltage measurement
+- name: Vcell4
+  addr: '0x24'
+  page: 114
+  fields:
+  - name: d_rdy_Vcell4
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VCell4
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Cell 4 voltage measurement
+- name: Vcell5
+  addr: '0x25'
+  page: 115
+  fields:
+  - name: d_rdy_Vcell5
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VCell5
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Cell 5 voltage measurement
+- name: Vcell6
+  addr: '0x26'
+  page: 115
+  fields:
+  - name: d_rdy_Vcell6
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VCell6
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Cell 6 voltage measurement
+- name: Vcell7
+  addr: '0x27'
+  page: 115
+  fields:
+  - name: d_rdy_Vcell7
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VCell7
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Cell 7 voltage measurement
+- name: Vcell8
+  addr: '0x28'
+  page: 115
+  fields:
+  - name: d_rdy_Vcell8
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VCell8
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Cell 8 voltage measurement
+- name: Vcell9
+  addr: '0x29'
+  page: 115
+  fields:
+  - name: d_rdy_Vcell9
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VCell9
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Cell 9 voltage measurement
+- name: Vcell10
+  addr: '0x2A'
+  page: 115
+  fields:
+  - name: d_rdy_Vcell10
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VCell10
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Cell 10 voltage measurement
+- name: Vcell11
+  addr: '0x2B'
+  page: 115
+  fields:
+  - name: d_rdy_Vcell11
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VCell11
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Cell 11 voltage measurement
+- name: Vcell12
+  addr: '0x2C'
+  page: 115
+  fields:
+  - name: d_rdy_Vcell12
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VCell12
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Cell 12 voltage measurement
+- name: Vcell13
+  addr: '0x2D'
+  page: 116
+  fields:
+  - name: d_rdy_Vcell13
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VCell13
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Cell 13 voltage measurement
+- name: Vcell14
+  addr: '0x2E'
+  page: 116
+  fields:
+  - name: d_rdy_Vcell14
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VCell14
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Cell 14 voltage measurement
+- name: Ibattery_synch
+  addr: '0x2F'
+  page: 116
+  fields:
+  - name: CUR_INST_Synch
+    pos: 0
+    width: 18
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Pack current sample synchronized with last on-demand conversion
+- name: Ibattery_calib
+  addr: '0x30'
+  page: 116
+  fields:
+  - name: CUR_INST_calib
+    pos: 0
+    width: 18
+    access: RO
+    reset: X
+    reset_src: B
+    desc: Pack current sample continuously updated
+- name: CoulCntrTime
+  addr: '0x31'
+  page: 116
+  fields:
+  - name: CoulombCntTime
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Number of current samples acquired
+- name: CoulCntr_msb
+  addr: '0x32'
+  page: 116
+  fields:
+  - name: CoulombCounter_msb
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Current sample accumulator (MSB)
+- name: CoulCntr_lsb
+  addr: '0x33'
+  page: 116
+  fields:
+  - name: CoulombCounter_lsb
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Current sample accumulator (LSB)
+- name: GPIO3_MEAS
+  addr: '0x34'
+  page: 116
+  fields:
+  - name: ratio_abs_3_sel
+    pos: 17
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Absolute value 1 → Ratiometric value
+  - name: d_rdy_gpio3
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: GPIO3_MEAS
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: GPIO 3 measurement data
+- name: GPIO4_MEAS
+  addr: '0x35'
+  page: 117
+  fields:
+  - name: ratio_abs_4_sel
+    pos: 17
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Absolute value 1 → Ratiometric value
+  - name: d_rdy_gpio4
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: GPIO4_MEAS
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: GPIO 4 measurement data
+- name: GPIO5_MEAS
+  addr: '0x36'
+  page: 117
+  fields:
+  - name: ratio_abs_5_sel
+    pos: 17
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Absolute value 1 → Ratiometric value
+  - name: d_rdy_gpio5
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: GPIO5_MEAS
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: GPIO 5 measurement data
+- name: GPIO6_MEAS
+  addr: '0x37'
+  page: 117
+  fields:
+  - name: ratio_abs_6_sel
+    pos: 17
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Absolute value 1 → Ratiometric value
+  - name: d_rdy_gpio6
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: GPIO6_MEAS
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: GPIO 6 measurement data
+- name: GPIO7_MEAS
+  addr: '0x38'
+  page: 117
+  fields:
+  - name: ratio_abs_7_sel
+    pos: 17
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Absolute value 1 → Ratiometric value
+  - name: d_rdy_gpio7
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: GPIO7_MEAS
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: GPIO 7 measurement data
+- name: GPIO8_MEAS
+  addr: '0x39'
+  page: 117
+  fields:
+  - name: ratio_abs_8_sel
+    pos: 17
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Absolute value 1 → Ratiometric value
+  - name: d_rdy_gpio8
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: GPIO8_MEAS
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: GPIO 8 measurement data
+- name: GPIO9_MEAS
+  addr: '0x3A'
+  page: 117
+  fields:
+  - name: ratio_abs_9_sel
+    pos: 17
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Absolute value 1 → Ratiometric value
+  - name: d_rdy_gpio9
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: GPIO9_MEAS
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: GPIO 9 measurement data
+- name: TempChip
+  addr: '0x3B'
+  page: 117
+  fields:
+  - name: OTchip
+    pos: 8
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → No chip overtemperature detected 1 → Chip overtemperature detected
+  - name: TempChip
+    pos: 0
+    width: 8
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Device temperature data
+- name: Faults1
+  addr: '0x3C'
+  page: 118
+  fields:
+  - name: VANA_OV
+    pos: 13
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VANA overvoltage not detected 1 → VANA overvoltage detected
+  - name: VDIG_OV
+    pos: 12
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VDIG overvoltage not detected 1 → VDIG overvoltage detected
+  - name: VTREF_UV
+    pos: 11
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VTREF undervoltage not detected 1 → VTREF undervoltage detected
+  - name: VTREF_OV
+    pos: 10
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VTREF overvoltage not detected 1 → VTREF overvoltage detected
+  - name: VREG_UV
+    pos: 9
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VREG undervoltage not detected 1 → VREG undervoltage detected
+  - name: VREG_OV
+    pos: 8
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VREG overvoltage not detected 1 → VREG overvoltage detected
+  - name: VCOM_OV
+    pos: 7
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VCOM overvoltage not detected 1 → VCOM overvoltage detected
+  - name: VCOM_UV
+    pos: 6
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VCOM undervoltage not detected 1 → VCOM undervoltage detected
+  - name: HeartBeat_fault
+    pos: 5
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Heartbeat absence not detected 1 → Heartbeat absence detected
+  - name: FaultHline_fault
+    pos: 4
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → No fault incoming from upper level 1 → Fault incoming from upper level
+  - name: Fault_L_line_status
+    pos: 3
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Reads FAULTL pin value
+  - name: Comm_timeout_flt
+    pos: 0
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → Communication timeout not expired 1 → Communication timeout expired
+- name: Faults2
+  addr: '0x3D'
+  page: 119
+  fields:
+  - name: SPIENlatch
+    pos: 12
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: A
+    desc: Value latched on SPIEN at powerup
+  - name: OSCFail
+    pos: 10
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Main oscillator not stuck/out of range 1 → Main oscillator stuck/out of range
+  - name: loss_agnd
+    pos: 8
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → GND not lost 1 → GND lost
+  - name: loss_dgnd
+    pos: 7
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: loss_cgnd
+    pos: 6
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: loss_gndref
+    pos: 5
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: CoCouOvF
+    pos: 3
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Coulomb Counter not overflown 1 → Coulomb Counter overflown
+  - name: EoBtimeerror
+    pos: 2
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: A
+    desc: 0 → No error detected between balancing timers 1 → Error detected between watchdog and primary balancing timer
+  - name: curr_sense_ovc_sleep
+    pos: 1
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → CSA overcurrent not detected during cyclic wake up 1 → CSA overcurrent detected during cyclic wake up
+  - name: curr_sense_ovc_norm
+    pos: 0
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → CSA overcurrent not detected during normal state 1 → CSA overcurrent detected during normal state
+- name: BAL_OPEN
+  addr: '0x3E'
+  page: 119
+  fields:
+  - name: BAL14_OPEN
+    pos: 15
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Balancing open not detected 1 → Balancing open detected
+  - name: BAL13_OPEN
+    pos: 14
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL12_OPEN
+    pos: 13
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL11_OPEN
+    pos: 12
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL10_OPEN
+    pos: 11
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL9_OPEN
+    pos: 10
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL8_OPEN
+    pos: 9
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL7_OPEN
+    pos: 8
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL6_OPEN
+    pos: 7
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL5_OPEN
+    pos: 6
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL4_OPEN
+    pos: 5
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL3_OPEN
+    pos: 4
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL2_OPEN
+    pos: 3
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL1_OPEN
+    pos: 2
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+- name: BAL_SHORT
+  addr: '0x3F'
+  page: 120
+  fields:
+  - name: BAL14_SHORT
+    pos: 15
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Balancing short not detected 1 → Balancing short detected
+  - name: BAL13_SHORT
+    pos: 14
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL12_SHORT
+    pos: 13
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL11_SHORT
+    pos: 12
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL10_SHORT
+    pos: 11
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL9_SHORT
+    pos: 10
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL8_SHORT
+    pos: 9
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL7_SHORT
+    pos: 8
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL6_SHORT
+    pos: 7
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL5_SHORT
+    pos: 6
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL4_SHORT
+    pos: 5
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL3_SHORT
+    pos: 4
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL2_SHORT
+    pos: 3
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: BAL1_SHORT
+    pos: 2
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+- name: VSUMBATT
+  addr: '0x40'
+  page: 120
+  fields:
+  - name: vsum_batt19_2
+    pos: 0
+    width: 18
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Digital sum of cells (MSB)
+- name: VBATTDIV
+  addr: '0x41'
+  page: 121
+  fields:
+  - name: vsum_batt1_0
+    pos: 16
+    width: 2
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Digital sum of cells (LSB)
+  - name: VBATT_DIV
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: VBAT direct conversion data
+- name: CELL_OPEN
+  addr: '0x42'
+  page: 121
+  fields:
+  - name: data_ready_vsum
+    pos: 17
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: data_ready_vbattdiv
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: CELL14_OPEN
+    pos: 14
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Cx open not detected 1 → Cx open detected
+  - name: CELL13_OPEN
+    pos: 13
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: CELL12_OPEN
+    pos: 12
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: CELL11_OPEN
+    pos: 11
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: CELL10_OPEN
+    pos: 10
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: CELL9_OPEN
+    pos: 9
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: CELL8_OPEN
+    pos: 8
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: CELL7_OPEN
+    pos: 7
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: CELL6_OPEN
+    pos: 6
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: CELL5_OPEN
+    pos: 5
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: CELL4_OPEN
+    pos: 4
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: CELL3_OPEN
+    pos: 3
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: CELL2_OPEN
+    pos: 2
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: CELL1_OPEN
+    pos: 1
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: CELL0_OPEN
+    pos: 0
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+- name: VCELL_UV
+  addr: '0x43'
+  page: 121
+  fields:
+  - name: VBATT_WRN_UV
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VBAT UV comparator not triggered 1 → VBAT UV comparator triggered
+  - name: VBATTCRIT_UV
+    pos: 15
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VBAT critical UV not detected 1 → VBAT critical UV detected
+  - name: VSUM_UV
+    pos: 14
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Sum of cells UV not detected 1 → Sum of cells UV detected
+  - name: VCELL14_UV
+    pos: 13
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Cell UV not detected 1 → Cell UV detected
+  - name: VCELL13_UV
+    pos: 12
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL12_UV
+    pos: 11
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL11_UV
+    pos: 10
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL10_UV
+    pos: 9
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Cell UV not detected 1 → Cell UV detected
+  - name: VCELL9_UV
+    pos: 8
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL8_UV
+    pos: 7
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL7_UV
+    pos: 6
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL6_UV
+    pos: 5
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL5_UV
+    pos: 4
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL4_UV
+    pos: 3
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL3_UV
+    pos: 2
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL2_UV
+    pos: 1
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL1_UV
+    pos: 0
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+- name: VCELL_OV
+  addr: '0x44'
+  page: 122
+  fields:
+  - name: VBATT_WRN_OV
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VBAT OV comparator not triggered 1 → VBAT OV comparator triggered
+  - name: VBATTCRIT_OV
+    pos: 15
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VBAT critical OV not detected 1 → VBAT critical OV detected
+  - name: VSUM_OV
+    pos: 14
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Sum of cells OV not detected 1 → Sum of cells OV detected
+  - name: VCELL14_OV
+    pos: 13
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Cell OV not detected 1 → Cell OV detected
+  - name: VCELL13_OV
+    pos: 12
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL12_OV
+    pos: 11
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL11_OV
+    pos: 10
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL10_OV
+    pos: 9
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL9_OV
+    pos: 8
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL8_OV
+    pos: 7
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL7_OV
+    pos: 6
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL6_OV
+    pos: 5
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL5_OV
+    pos: 4
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL4_OV
+    pos: 3
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL3_OV
+    pos: 2
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL2_OV
+    pos: 1
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL1_OV
+    pos: 0
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+- name: VGPIO_OT_UT
+  addr: '0x45'
+  page: 122
+  fields:
+  - name: GPIO9_OT
+    pos: 13
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → GPIO OT not detected 1 → GPIO OT detected
+  - name: GPIO8_OT
+    pos: 12
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO7_OT
+    pos: 11
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO6_OT
+    pos: 10
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO5_OT
+    pos: 9
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO4_OT
+    pos: 8
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO3_OT
+    pos: 7
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO9_UT
+    pos: 6
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → GPIO UT not detected 1 → GPIO UT detected
+  - name: GPIO8_UT
+    pos: 5
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO7_UT
+    pos: 4
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO6_UT
+    pos: 3
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO5_UT
+    pos: 2
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO4_UT
+    pos: 1
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO3_UT
+    pos: 0
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+- name: VCELL_BAL_UV
+  addr: '0x46'
+  page: 123
+  fields:
+  - name: VCELL14_BAL_UV
+    pos: 13
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Cell balancing UV not detected 1 → Cell balancing UV detected
+  - name: VCELL13_BAL_UV
+    pos: 12
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL12_BAL_UV
+    pos: 11
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL11_BAL_UV
+    pos: 10
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL10_BAL_UV
+    pos: 9
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL9_BAL_UV
+    pos: 8
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL8_BAL_UV
+    pos: 7
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL7_BAL_UV
+    pos: 6
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL6_BAL_UV
+    pos: 5
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL5_BAL_UV
+    pos: 4
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL4_BAL_UV
+    pos: 3
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL3_BAL_UV
+    pos: 2
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL2_BAL_UV
+    pos: 1
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VCELL1_BAL_UV
+    pos: 0
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+- name: GPIO_fastchg_OT
+  addr: '0x47'
+  page: 123
+  fields:
+  - name: GPIO9_OPEN
+    pos: 13
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → GPIO open not detected 1 → GPIO open detected
+  - name: GPIO8_OPEN
+    pos: 12
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO7_OPEN
+    pos: 11
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO6_OPEN
+    pos: 10
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO5_OPEN
+    pos: 9
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO4_OPEN
+    pos: 8
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO3_OPEN
+    pos: 7
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO9_fastchg_OT
+    pos: 6
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → GPIO fast charge OT not detected 1 → GPIO fast charge OT detected
+  - name: GPIO8_fastchg_OT
+    pos: 5
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO7_fastchg_OT
+    pos: 4
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO6_fastchg_OT
+    pos: 3
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO5_fastchg_OT
+    pos: 2
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO4_fastchg_OT
+    pos: 1
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPIO3_fastchg_OT
+    pos: 0
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+- name: MUX_BIST_FAIL
+  addr: '0x48'
+  page: 124
+  fields:
+  - name: HWSC_DONE
+    pos: 14
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → HWSC not executed 1 → HWSC terminated
+  - name: MUX_BIST_FAIL
+    pos: 0
+    width: 14
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → No failure detected on Cx conversion path 1 → Failure detected on Cx conversion path
+- name: BIST_COMP
+  addr: '0x49'
+  page: 124
+  fields:
+  - name: VBAT_COMP_BIST_FAIL
+    pos: 17
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VBAT comparator BIST not failed 1 → VBAT comparator BIST failed
+  - name: VREG_COMP_BIST_FAIL
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VREG comparator BIST not failed 1 → VREG comparator BIST failed
+  - name: VCOM_COMP_BIST_FAIL
+    pos: 15
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VCOM comparator BIST not failed 1 → VCOM comparator BIST failed
+  - name: VTREF_COMP_BIST_FAIL
+    pos: 14
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VTREF comparator BIST not failed 1 → VTREF comparator BIST failed
+  - name: BIST_BAL_COMP_HS_FAIL
+    pos: 7
+    width: 7
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Balancing comparator BIST not failed on even cells 1 → Balancing comparator BIST failed on even cells
+  - name: BIST_BAL_COMP_LS_FAIL
+    pos: 0
+    width: 7
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Balancing comparator BIST not failed on odd cells 1 → Balancing comparator BIST failed on odd cells
+- name: OPEN_BIST_FAIL
+  addr: '0x4A'
+  page: 125
+  fields:
+  - name: OPEN_BIST_FAIL
+    pos: 0
+    width: 14
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → No failure detected on Sx/Bx_x-1 conversion path 1 → Failure detected on Sx/Bx_x-1 conversion path
+- name: GPIO_BIST_FAIL
+  addr: '0x4B'
+  page: 125
+  fields:
+  - name: GPO9short
+    pos: 17
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPO8short
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPO7short
+    pos: 15
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPO6short
+    pos: 14
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPO5short
+    pos: 13
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPO4short
+    pos: 12
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: GPO3short
+    pos: 11
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+  - name: VTREF_BIST_FAIL
+    pos: 7
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → VCOM comparator BIST not failed 1 → VCOM comparator BIST failed
+  - name: GPIO_BIST_FAIL
+    pos: 0
+    width: 7
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → No failure detected on GPIO conversion path 1 → Failure detected on GPIO conversion path
+- name: VTREF
+  addr: '0x4C'
+  page: 125
+  fields:
+  - name: d_rdy_vtref
+    pos: 16
+    width: 1
+    access: RLR
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → Data was already read once 1 → Fresh new data
+  - name: VTREF_MEAS
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: VTREF conversion data
+- name: NVM_WR_1
+  addr: '0x4D'
+  page: 125
+  fields:
+  - name: NVM_WR_15_0
+    pos: 0
+    width: 16
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: Write buffer for NVM sector 0_15
+- name: NVM_WR_2
+  addr: '0x4E'
+  page: 126
+  fields:
+  - name: NVM_WR_31_16
+    pos: 0
+    width: 16
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: Write buffer for NVM sector 16_31
+- name: NVM_WR_3
+  addr: '0x4F'
+  page: 126
+  fields:
+  - name: NVM_WR_47_32
+    pos: 0
+    width: 16
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: Write buffer for NVM sector 32_47
+- name: NVM_WR_4
+  addr: '0x50'
+  page: 126
+  fields:
+  - name: NVM_WR_63_48
+    pos: 0
+    width: 16
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: Write buffer for NVM sector 48_63
+- name: NVM_WR_5
+  addr: '0x51'
+  page: 126
+  fields:
+  - name: NVM_WR_79_64
+    pos: 0
+    width: 16
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: Write buffer for NVM sector 64_79
+- name: NVM_WR_6
+  addr: '0x52'
+  page: 126
+  fields:
+  - name: NVM_WR_95_80
+    pos: 0
+    width: 16
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: Write buffer for NVM sector 80_95
+- name: NVM_WR_7
+  addr: '0x53'
+  page: 126
+  fields:
+  - name: NVM_WR_111_96
+    pos: 0
+    width: 16
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: Write buffer for NVM sector 96_111
+- name: NVM_RD_1
+  addr: '0x54'
+  page: 126
+  fields:
+  - name: NVM_RD_15_0
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Read buffer for NVM sector 0_15
+- name: NVM_RD_2
+  addr: '0x55'
+  page: 126
+  fields:
+  - name: NVM_RD_31_16
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Read buffer for NVM sector 16_31
+- name: NVM_RD_3
+  addr: '0x56'
+  page: 126
+  fields:
+  - name: NVM_RD_47_32
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Read buffer for NVM sector 32_47
+- name: NVM_RD_4
+  addr: '0x57'
+  page: 127
+  fields:
+  - name: NVM_RD_63_48
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Read buffer for NVM sector 48_63
+- name: NVM_RD_5
+  addr: '0x58'
+  page: 127
+  fields:
+  - name: NVM_RD_79_64
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Read buffer for NVM sector 64_79
+- name: NVM_RD_6
+  addr: '0x59'
+  page: 127
+  fields:
+  - name: NVM_RD_95_80
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Read buffer for NVM sector 80_95
+- name: NVM_RD_7
+  addr: '0x5A'
+  page: 127
+  fields:
+  - name: NVM_RD_111_96
+    pos: 0
+    width: 16
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Read buffer for NVM sector 96_111
+- name: NVM_CMD_CNTR
+  addr: '0x5B'
+  page: 127
+  fields:
+  - name: NVM_WR_BUSY
+    pos: 11
+    width: 1
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → NVM controller not busy 1 → NVM controller busy
+  - name: NVM_OPER
+    pos: 9
+    width: 2
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: 00/01 → No Action 10 → Erase 11 → Write
+  - name: NVM_PROGRAM
+    pos: 8
+    width: 1
+    access: RW
+    reset: '0x0'
+    reset_src: B
+    desc: 0 → NVM controller not armed to execute operation defined by NVM_OPER 1 → NVM controller armed to execute operation
+      defined by NVM_OPER
+  - name: NVM_CNTR
+    pos: 0
+    width: 8
+    access: RO
+    reset: '0x0'
+    reset_src: B
+    desc: Counts the number of write cycles executed See Table 52
+- name: NVM_UNLCK_PRG
+  addr: '0x5C'
+  page: 127
+  fields:
+  - name: NVM_UNLOCK_START
+    pos: 0
+    width: 18
+    access: WO
+    reset: '0x0'
+    reset_src: B
