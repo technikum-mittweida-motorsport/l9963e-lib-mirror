@@ -6,14 +6,14 @@
 #include "l9963e/l9963e_diag.h"
 #include "l9963e/l9963e_meas.h"
 
-#define BIT(v, n) ((((uint32_t)(v)) >> (n)) & 1uL)
+#define BIT(v, n) ((((uint32_t)(v)) >> (n)) & 1u)
 #define B(v, n) (BIT((v), (n)) != 0u)
 
 #define T_NVM_OP_US (10000u)       /* TNVM_OP, DS Table 52 */
 #define T_VCOM_UP_FIRST_US (8000u) /* timeout_VCOM_UP_first, DS Table 11 */
 #define T_FIL_H_SHORT_US (300u)    /* FAULTH filter per device, DS Table 37 */
-#define NVM_KEY1 (0x1572FuL)
-#define NVM_KEY2 (0x1602FuL)
+#define NVM_KEY1 (0x1572Fu)
+#define NVM_KEY2 (0x1602Fu)
 #define NVM_MAX_WRITES (32u)
 
 /* ---- burst 0x7A (DS Table 25) ---------------------------------------------- */

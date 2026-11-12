@@ -7,7 +7,7 @@
 #include "l9963e/l9963e_conv.h"
 
 #define VCELL_MAX_MV (5809u)
-#define VSUM_MAX_MV (92959uL)
+#define VSUM_MAX_MV (92959u)
 
 l9963e_status_t l9963e_limits_set_vcell(l9963e_t *h, uint8_t dev, uint16_t ov_mv, uint16_t uv_mv)
 {

@@ -4,14 +4,14 @@
  */
 #include "l9963e/l9963e_conv.h"
 
-#define CELL_LSB_UV (89uL)          /* Table 39 */
-#define VBATTDIV_LSB_NUM (133uL)    /* 1.33 mV = 133/100 mV = 1330 uV */
-#define ISENSE_LSB_NV (1330L)       /* 1.33 uV */
-#define VCELL_THR_LSB_UV (22784uL)  /* 22.784 mV */
-#define VSUM_THR_LSB_UV (364544uL)  /* 364.544 mV */
-#define GPIO_THR_LSB_UV (11392uL)   /* 11.392 mV */
-#define FASTCHG_LSB_UV (22784uL)    /* 22.784 mV */
-#define OVC_SLEEP_LSB_NV (340480uL) /* 340.48 uV */
+#define CELL_LSB_UV (89u)          /* Table 39 */
+#define VBATTDIV_LSB_NUM (133u)    /* 1.33 mV = 133/100 mV = 1330 uV */
+#define ISENSE_LSB_NV (1330)        /* 1.33 uV */
+#define VCELL_THR_LSB_UV (22784u)  /* 22.784 mV */
+#define VSUM_THR_LSB_UV (364544u)  /* 364.544 mV */
+#define GPIO_THR_LSB_UV (11392u)   /* 11.392 mV */
+#define FASTCHG_LSB_UV (22784u)    /* 22.784 mV */
+#define OVC_SLEEP_LSB_NV (340480u) /* 340.48 uV */
 #define CC_SAMPLE_NS (328250uLL)    /* TCYCLEADC_CUR = 328.25 us */
 
 static uint32_t div_round(uint32_t num, uint32_t den)
@@ -31,23 +31,23 @@ uint32_t l9963e_conv_cell_uv(uint16_t code)
 
 uint32_t l9963e_conv_vsum_uv(uint32_t code20)
 {
-    return (code20 & 0xFFFFFuL) * CELL_LSB_UV;
+    return (code20 & 0xFFFFFu) * CELL_LSB_UV;
 }
 
 uint32_t l9963e_conv_vbattdiv_uv(uint16_t code)
 {
-    return ((uint32_t)code * VBATTDIV_LSB_NUM * 10uL);
+    return ((uint32_t)code * VBATTDIV_LSB_NUM * 10u);
 }
 
 uint16_t l9963e_conv_gpio_ratio_x10000(uint16_t code)
 {
-    return (uint16_t)(((uint32_t)code * 10000uL) >> 16);
+    return (uint16_t)(((uint32_t)code * 10000u) >> 16);
 }
 
 int32_t l9963e_conv_sign18(uint32_t code18)
 {
-    const uint32_t v = code18 & 0x3FFFFuL;
-    return ((v & 0x20000uL) != 0u) ? ((int32_t)v - 0x40000L) : (int32_t)v;
+    const uint32_t v = code18 & 0x3FFFFu;
+    return ((v & 0x20000u) != 0u) ? ((int32_t)v - 0x40000) : (int32_t)v;
 }
 
 int32_t l9963e_conv_isense_nv(uint32_t code18)
@@ -94,7 +94,7 @@ int64_t l9963e_conv_cc_charge_uc(uint32_t acc, uint32_t shunt_uohm)
 
 uint8_t l9963e_conv_vcell_thr_code(uint16_t mv)
 {
-    return (uint8_t)sat(div_round((uint32_t)mv * 1000uL, VCELL_THR_LSB_UV), 255u);
+    return (uint8_t)sat(div_round((uint32_t)mv * 1000u, VCELL_THR_LSB_UV), 255u);
 }
 
 uint16_t l9963e_conv_vcell_thr_mv(uint8_t code)
@@ -116,22 +116,22 @@ uint32_t l9963e_conv_vsum_thr_mv(uint8_t code)
 
 uint16_t l9963e_conv_gpio_thr_code_abs(uint16_t mv)
 {
-    return (uint16_t)sat(div_round((uint32_t)mv * 1000uL, GPIO_THR_LSB_UV), 511u);
+    return (uint16_t)sat(div_round((uint32_t)mv * 1000u, GPIO_THR_LSB_UV), 511u);
 }
 
 uint16_t l9963e_conv_gpio_thr_code_ratio(uint16_t ratio_x10000)
 {
-    return (uint16_t)sat(div_round((uint32_t)ratio_x10000 * 512uL, 10000u), 511u);
+    return (uint16_t)sat(div_round((uint32_t)ratio_x10000 * 512u, 10000u), 511u);
 }
 
 uint8_t l9963e_conv_fastchg_code_abs(uint16_t mv)
 {
-    return (uint8_t)sat(div_round((uint32_t)mv * 1000uL, FASTCHG_LSB_UV), 255u);
+    return (uint8_t)sat(div_round((uint32_t)mv * 1000u, FASTCHG_LSB_UV), 255u);
 }
 
 uint8_t l9963e_conv_fastchg_code_ratio(uint16_t ratio_x10000)
 {
-    return (uint8_t)sat(div_round((uint32_t)ratio_x10000 * 256uL, 10000u), 255u);
+    return (uint8_t)sat(div_round((uint32_t)ratio_x10000 * 256u, 10000u), 255u);
 }
 
 uint32_t l9963e_conv_ovc_norm_code(uint32_t ma, uint32_t shunt_uohm)
@@ -139,11 +139,11 @@ uint32_t l9963e_conv_ovc_norm_code(uint32_t ma, uint32_t shunt_uohm)
     uint64_t nv;
     uint64_t code;
     if ((ma == 0u) || (shunt_uohm == 0u)) {
-        return 0x1FFFFuL; /* maximum positive threshold (175 mV) */
+        return 0x1FFFFu; /* maximum positive threshold (175 mV) */
     }
     nv = (uint64_t)ma * (uint64_t)shunt_uohm;
     code = (nv + ((uint64_t)ISENSE_LSB_NV / 2u)) / (uint64_t)ISENSE_LSB_NV;
-    return (code > 0x1FFFFuLL) ? 0x1FFFFuL : (uint32_t)code;
+    return (code > 0x1FFFFuLL) ? 0x1FFFFu : (uint32_t)code;
 }
 
 uint8_t l9963e_conv_ovc_sleep_code(uint32_t ma, uint32_t shunt_uohm)

@@ -21,7 +21,7 @@ extern "C" {
 #define L9963E_VERSION_PATCH (0u)
 
 /** Mask of the 18 data bits every register carries. */
-#define L9963E_DATA_MSK (0x3FFFFuL)
+#define L9963E_DATA_MSK (0x3FFFFu)
 
 /** Device ID used for broadcast writes (DS §4.2.4.3). */
 #define L9963E_DEV_BROADCAST (0u)

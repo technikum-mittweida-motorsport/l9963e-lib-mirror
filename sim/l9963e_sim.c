@@ -14,7 +14,7 @@
 /* ---- helpers -------------------------------------------------------------- */
 
 #define R(d, a) ((d)->reg[(a)])
-#define BIT(v, n) ((((uint32_t)(v)) >> (n)) & 1uL)
+#define BIT(v, n) ((((uint32_t)(v)) >> (n)) & 1u)
 
 static l9963e_iso_freq_t dev_freq(const l9963e_sim_dev_t *d)
 {
@@ -47,8 +47,8 @@ static void reset_regs(l9963e_sim_dev_t *d)
         d->reg[a] = (m != NULL) ? m->reset : 0u;
     }
     /* first power-up done, trimming OK, NVM content */
-    d->reg[0x05] |= 1uL << 17;            /* first_wup_done */
-    d->reg[0x1E] |= (1uL << 17) | (1uL << 7); /* EEPROM_DWNLD_DONE, TrimmCalOk */
+    d->reg[0x05] |= 1u << 17;            /* first_wup_done */
+    d->reg[0x1E] |= (1u << 17) | (1u << 7); /* EEPROM_DWNLD_DONE, TrimmCalOk */
     for (a = 0x54u; a <= 0x5Au; a++) {
         d->reg[a] = 0x1234u + a;
     }
@@ -149,25 +149,25 @@ static void finish_conversion(l9963e_sim_dev_t *d)
             code = (mv < 0) ? 0u : (uint32_t)mv;
             sum += code;
             if (code > (ov_thr << 8)) {
-                R(d, 0x44u) |= 1uL << c; /* VCELLx_OV */
+                R(d, 0x44u) |= 1u << c; /* VCELLx_OV */
             }
             if (code < (uv_thr << 8)) {
-                R(d, 0x43u) |= 1uL << c; /* VCELLx_UV */
+                R(d, 0x43u) |= 1u << c; /* VCELLx_UV */
             }
         }
         R(d, (uint8_t)(0x21u + c)) = (BIT(en, c) << 16) | code; /* d_rdy only for enabled cells */
     }
     R(d, 0x40u) = (sum >> 2) & 0x3FFFFu;                           /* vsum_batt19_2 */
     R(d, 0x41u) = ((sum & 3u) << 16) | (((sum * 89u) / 1330u) & 0xFFFFu); /* vsum_batt1_0, VBATT_DIV */
-    R(d, 0x42u) |= (1uL << 17) | (1uL << 16);                       /* data_ready_vsum / vbattdiv */
+    R(d, 0x42u) |= (1u << 17) | (1u << 16);                       /* data_ready_vsum / vbattdiv */
     if (sum > (((R(d, 0x0Cu) >> 8) & 0xFFu) << 12)) {
-        R(d, 0x44u) |= 1uL << 14; /* VSUM_OV */
+        R(d, 0x44u) |= 1u << 14; /* VSUM_OV */
     }
     if (sum < ((R(d, 0x0Cu) & 0xFFu) << 12)) {
-        R(d, 0x43u) |= 1uL << 14; /* VSUM_UV */
+        R(d, 0x43u) |= 1u << 14; /* VSUM_UV */
     }
     R(d, 0x2Fu) = d->current_code & 0x3FFFFu; /* CUR_INST_Synch */
-    if ((d->conv_flags & (1uL << 8)) != 0u) {  /* GPIO_CONV */
+    if ((d->conv_flags & (1u << 8)) != 0u) {  /* GPIO_CONV */
         for (g = 0u; g < 7u; g++) {
             const uint8_t a = (uint8_t)(0x34u + g);
             const bool ratio = BIT(R(d, a), 17) != 0u;
@@ -179,21 +179,21 @@ static void finish_conversion(l9963e_sim_dev_t *d)
                     v = 0xFFFFu;
                 }
             }
-            R(d, a) = (R(d, a) & (1uL << 17)) | (1uL << 16) | v;
+            R(d, a) = (R(d, a) & (1u << 17)) | (1u << 16) | v;
             if (v < (((thr >> 9) & 0x1FFu) << 7)) {
-                R(d, 0x45u) |= 1uL << (7u + g); /* GPIOx_OT: voltage below OT threshold */
+                R(d, 0x45u) |= 1u << (7u + g); /* GPIOx_OT: voltage below OT threshold */
             }
             if (v > ((thr & 0x1FFu) << 7)) {
-                R(d, 0x45u) |= 1uL << g; /* GPIOx_UT: voltage above UT threshold */
+                R(d, 0x45u) |= 1u << g; /* GPIOx_UT: voltage above UT threshold */
             }
         }
-        R(d, 0x4Cu) = (1uL << 16) | d->vtref_code;
+        R(d, 0x4Cu) = (1u << 16) | d->vtref_code;
     }
-    if ((d->conv_flags & (1uL << 6)) != 0u) { /* CELL_TERM_CONV */
+    if ((d->conv_flags & (1u << 6)) != 0u) { /* CELL_TERM_CONV */
         R(d, 0x42u) |= d->cell_open_mask & 0x7FFFu;
     }
-    if ((d->conv_flags & (1uL << 4)) != 0u) { /* HWSC */
-        R(d, 0x48u) |= 1uL << 14;
+    if ((d->conv_flags & (1u << 4)) != 0u) { /* HWSC */
+        R(d, 0x48u) |= 1u << 14;
     }
     d->converting = false;
 }
@@ -255,12 +255,12 @@ static void refresh_dynamic(l9963e_sim_t *s, l9963e_sim_dev_t *d)
     uint32_t samples = 0u;
     int32_t acc;
     /* ADCV_CONV: SOC and DUTY_ON read back as status (DS Table 56) */
-    R(d, 0x0Du) &= ~((1uL << 15) | (1uL << 12));
+    R(d, 0x0Du) &= ~((1u << 15) | (1u << 12));
     if (d->converting) {
-        R(d, 0x0Du) |= (1uL << 15) | (1uL << 12);
+        R(d, 0x0Du) |= (1u << 15) | (1u << 12);
     }
     /* FSM status: Normal */
-    R(d, 0x12u) = (R(d, 0x12u) & ~(0xFuL << 8)) | (4uL << 8);
+    R(d, 0x12u) = (R(d, 0x12u) & ~(0xFu << 8)) | (4u << 8);
     /* coulomb counter */
     if (BIT(R(d, 0x20u), 12) != 0u) {
         samples = ((s->now_us - d->cc_t0_us) * 100u) / 32825u;
@@ -274,20 +274,20 @@ static void refresh_dynamic(l9963e_sim_t *s, l9963e_sim_dev_t *d)
     R(d, 0x33u) = (uint32_t)acc & 0xFFFFu;
     R(d, 0x30u) = d->current_code & 0x3FFFFu;
     R(d, 0x3Bu) = (R(d, 0x3Bu) & ~0xFFu) | d->temp_code;
-    R(d, 0x5Bu) = (R(d, 0x5Bu) & ~(1uL << 11)) | ((((int32_t)(s->now_us - d->nvm_busy_until_us)) < 0) ? (1uL << 11) : 0u);
+    R(d, 0x5Bu) = (R(d, 0x5Bu) & ~(1u << 11)) | ((((int32_t)(s->now_us - d->nvm_busy_until_us)) < 0) ? (1u << 11) : 0u);
     if (d == &s->dev[0]) {
         uint8_t k;
         bool fault = false;
         for (k = 0u; k < s->n_devices; k++) {
             fault = fault || (BIT(s->dev[k].reg[0x01u], 0) != 0u); /* FaultL_force anywhere -> FAULTL low unit */
         }
-        R(d, 0x3Cu) = (R(d, 0x3Cu) & ~(1uL << 3)) | (fault ? (1uL << 3) : 0u);
+        R(d, 0x3Cu) = (R(d, 0x3Cu) & ~(1u << 3)) | (fault ? (1u << 3) : 0u);
     }
     /* digital inputs GPI3..9 -> GPOxOn_and_GPI93 bits 2..8 */
     {
         uint8_t g;
         for (g = 0u; g < 7u; g++) {
-            R(d, 0x13u) = (R(d, 0x13u) & ~(1uL << (2u + g))) | ((d->gpi[g] ? 1uL : 0uL) << (2u + g));
+            R(d, 0x13u) = (R(d, 0x13u) & ~(1u << (2u + g))) | ((d->gpi[g] ? 1u : 0u) << (2u + g));
         }
     }
 }
@@ -302,7 +302,7 @@ static void do_write(l9963e_sim_t *s, l9963e_sim_dev_t *d, uint8_t addr, uint32_
     if (d->state == L9963E_SIM_INIT) {
         /* DS 4.1.2: only chip_ID, isotx_en_h and iso_freq_sel are writable in Init */
         if (addr == 0x01u) {
-            const uint32_t m = 0x3E000uL | 0x1000uL | 0x300uL;
+            const uint32_t m = 0x3E000u | 0x1000u | 0x300u;
             R(d, 0x01u) = (R(d, 0x01u) & ~m) | (data & m);
             if (chip_id(d) != 0u) {
                 d->state = L9963E_SIM_NORMAL;
@@ -311,10 +311,10 @@ static void do_write(l9963e_sim_t *s, l9963e_sim_dev_t *d, uint8_t addr, uint32_
         return;
     }
     if (addr == 0x01u) {
-        data = (data & ~0x3E000uL) | (R(d, 0x01u) & 0x3E000uL); /* chip_ID locked */
+        data = (data & ~0x3E000u) | (R(d, 0x01u) & 0x3E000u); /* chip_ID locked */
     }
     if ((addr == 0x01u) && (BIT(R(d, 0x05u), 15) != 0u)) {
-        data = (data & ~0x1300uL) | (R(d, 0x01u) & 0x1300uL); /* Lock_isoh_isofreq */
+        data = (data & ~0x1300u) | (R(d, 0x01u) & 0x1300u); /* Lock_isoh_isofreq */
     }
     R(d, addr) = (R(d, addr) & ~acc->rw_msk) | (data & acc->rw_msk);
 
@@ -329,9 +329,9 @@ static void do_write(l9963e_sim_t *s, l9963e_sim_dev_t *d, uint8_t addr, uint32_
         const uint32_t rst = (data >> 14) & 3u;
         const uint32_t slp = (data >> 12) & 3u;
         if (rst == 2u) {
-            const uint32_t ct = R(d, 0x02u) & (3uL << 16);
+            const uint32_t ct = R(d, 0x02u) & (3u << 16);
             reset_regs(d);
-            R(d, 0x02u) = (R(d, 0x02u) & ~(3uL << 16)) | ct;
+            R(d, 0x02u) = (R(d, 0x02u) & ~(3u << 16)) | ct;
             d->state = L9963E_SIM_INIT;
             d->converting = false;
             d->bal_running = false;
@@ -373,7 +373,7 @@ static void do_write(l9963e_sim_t *s, l9963e_sim_dev_t *d, uint8_t addr, uint32_
     }
     if ((addr == 0x05u) && (BIT(data, 16) != 0u)) {
         uint8_t k;
-        R(d, 0x1Eu) |= (1uL << 17) | (1uL << 7);
+        R(d, 0x1Eu) |= (1u << 17) | (1u << 7);
         for (k = 0u; k < 7u; k++) { /* NVM download */
             R(d, (uint8_t)(0x54u + k)) = d->nvm[k];
         }
@@ -423,9 +423,9 @@ static uint8_t burst_payload(l9963e_sim_t *s, l9963e_sim_dev_t *d, uint8_t cmd, 
         p[17] = R(d, 0x30u) & 0x3FFFFu;
         /* data_ready bits are cleared by this command */
         for (k = 0u; k < 14u; k++) {
-            R(d, (uint8_t)(0x21u + k)) &= ~(1uL << 16);
+            R(d, (uint8_t)(0x21u + k)) &= ~(1u << 16);
         }
-        R(d, 0x42u) &= ~((1uL << 17) | (1uL << 16));
+        R(d, 0x42u) &= ~((1u << 17) | (1u << 16));
         return 18u;
     }
     if (cmd == 0x7Au) {
@@ -468,14 +468,14 @@ static uint8_t burst_payload(l9963e_sim_t *s, l9963e_sim_dev_t *d, uint8_t cmd, 
         p[4] = R(d, 0x30u) & 0x3FFFFu;
         for (k = 0u; k < 7u; k++) {
             p[5u + k] = (BIT(R(d, 0x45u), 7u + k) << 17) | (R(d, (uint8_t)(0x34u + k)) & 0x1FFFFu);
-            R(d, (uint8_t)(0x34u + k)) &= ~(1uL << 16);
+            R(d, (uint8_t)(0x34u + k)) &= ~(1u << 16);
         }
         p[12] = (BIT(R(d, 0x1Eu), 7) << 17) | (R(d, 0x4Cu) & 0x1FFFFu);
         p[13] = (BIT(R(d, 0x45u), 0) << 17) | (BIT(R(d, 0x45u), 1) << 16) | (BIT(R(d, 0x45u), 2) << 15) |
                 (BIT(R(d, 0x45u), 3) << 14) | (BIT(R(d, 0x45u), 4) << 13) | (BIT(R(d, 0x45u), 5) << 12) |
                 (BIT(R(d, 0x45u), 6) << 11) | (BIT(R(d, 0x11u), 1) << 10) | (BIT(R(d, 0x11u), 0) << 9) |
                 (BIT(R(d, 0x3Bu), 8) << 8) | (R(d, 0x3Bu) & 0xFFu);
-        R(d, 0x4Cu) &= ~(1uL << 16);
+        R(d, 0x4Cu) &= ~(1u << 16);
         d->cc_t0_us = s->now_us; /* accumulator and sample counter reset */
         return 14u;
     }
@@ -751,9 +751,9 @@ void l9963e_sim_force_addressed(l9963e_sim_t *s, l9963e_iso_freq_t f)
     uint8_t i;
     for (i = 0u; i < s->n_devices; i++) {
         l9963e_sim_dev_t *d = &s->dev[i];
-        uint32_t v = R(d, 0x01u) & ~(0x3E000uL | 0x1000uL | 0x300uL | 0x2uL);
+        uint32_t v = R(d, 0x01u) & ~(0x3E000u | 0x1000u | 0x300u | 0x2u);
         v |= ((uint32_t)(i + 1u) << 13) | ((uint32_t)f << 8);
-        v |= ((uint32_t)(i + 1u) < s->n_devices) ? 0x1000uL : 0x2uL; /* isotx_en_h / Farthest_Unit */
+        v |= ((uint32_t)(i + 1u) < s->n_devices) ? 0x1000u : 0x2u; /* isotx_en_h / Farthest_Unit */
         R(d, 0x01u) = v;
         d->state = L9963E_SIM_NORMAL;
         d->waking = false;

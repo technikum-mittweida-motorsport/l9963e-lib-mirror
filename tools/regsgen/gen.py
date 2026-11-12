@@ -102,17 +102,17 @@ def gen_header(data, regs) -> str:
     for r in regs:
         rc = reg_cname(r)
         w(f"/* ---- {r['name']} (0x{r['addr_i']:02X}, DS p.{r['page']}) " + "-" * max(0, 50 - len(r['name'])) + " */")
-        w(f"#define L9963E_{rc}_RESET          (0x{r['reset_i']:05X}uL)")
-        w(f"#define L9963E_{rc}_WRITABLE_MSK   (0x{r['wmask']:05X}uL)")
-        w(f"#define L9963E_{rc}_RLR_MSK        (0x{r['rlr']:05X}uL)")
-        w(f"#define L9963E_{rc}_WO_MSK         (0x{r['womask']:05X}uL)")
+        w(f"#define L9963E_{rc}_RESET          (0x{r['reset_i']:05X}u)")
+        w(f"#define L9963E_{rc}_WRITABLE_MSK   (0x{r['wmask']:05X}u)")
+        w(f"#define L9963E_{rc}_RLR_MSK        (0x{r['rlr']:05X}u)")
+        w(f"#define L9963E_{rc}_WO_MSK         (0x{r['womask']:05X}u)")
         for f in r["fields"]:
             fc = f"L9963E_{rc}_{field_cname(f)}"
             desc = f.get("desc", "").replace("*/", "* /")
             w(f"/** {f['access']}: {desc} */" if desc else f"/** {f['access']} */")
             w(f"#define {fc}_POS   ({f['pos']}u)")
             w(f"#define {fc}_WIDTH ({f['width']}u)")
-            w(f"#define {fc}_MSK   (0x{f['msk']:05X}uL)")
+            w(f"#define {fc}_MSK   (0x{f['msk']:05X}u)")
             for vname, vval in (f.get("values") or {}).items():
                 w(f"#define {fc}_{cname(vname)} ({int(vval)}u)")
         w("")
@@ -130,11 +130,11 @@ def gen_meta(data, regs) -> str:
     w("")
     w("/* access masks per address, always compiled (used by the register layer) */")
     w("const l9963e_reg_access_t l9963e_reg_access[L9963E_REG_ADDR_MAX + 1u] = {")
-    w("    { 0x00000uL, 0x00000uL, 0x00000uL }, /* 0x00: no register */")
+    w("    { 0x00000u, 0x00000u, 0x00000u }, /* 0x00: no register */")
     byaddr = {r["addr_i"]: r for r in regs}
     for a in range(1, max(byaddr) + 1):
         r = byaddr[a]
-        w(f"    {{ 0x{r['wmask'] & ~r['womask'] & 0x3FFFF:05X}uL, 0x{r['womask']:05X}uL, 0x{r['rlr']:05X}uL }}, /* 0x{a:02X} {r['name']} */")
+        w(f"    {{ 0x{r['wmask'] & ~r['womask'] & 0x3FFFF:05X}u, 0x{r['womask']:05X}u, 0x{r['rlr']:05X}u }}, /* 0x{a:02X} {r['name']} */")
     w("};")
     w("")
     w("#if L9963E_ENABLE_REG_META")
@@ -149,7 +149,7 @@ def gen_meta(data, regs) -> str:
     for r in regs:
         rc = reg_cname(r)
         w(f'    {{ "{r["name"]}", L9963E_REG_{rc}, L9963E_{rc}_RESET, L9963E_{rc}_WRITABLE_MSK, '
-          f'L9963E_{rc}_RLR_MSK, 0x{r["undef"]:05X}uL, 0x{r["rstb"]:05X}uL, s_fields_{rc.lower()}, '
+          f'L9963E_{rc}_RLR_MSK, 0x{r["undef"]:05X}u, 0x{r["rstb"]:05X}u, s_fields_{rc.lower()}, '
           f'(uint8_t)(sizeof(s_fields_{rc.lower()}) / sizeof(s_fields_{rc.lower()}[0])), {r["page"]}u }},')
     w("};")
     w("")

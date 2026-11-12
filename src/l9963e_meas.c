@@ -6,7 +6,7 @@
 #include "l9963e/l9963e_meas.h"
 #include "l9963e/l9963e_conv.h"
 
-#define BIT(v, n) ((((uint32_t)(v)) >> (n)) & 1uL)
+#define BIT(v, n) ((((uint32_t)(v)) >> (n)) & 1u)
 #define CC_SYNC_US (329u) /* TCYCLEADC_CUR = 328.25 us, DS Table 41 */
 
 static const uint32_t s_tcell_set_us[4] = { 0u, 175u, 350u, 700u };

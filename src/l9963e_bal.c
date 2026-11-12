@@ -88,7 +88,7 @@ l9963e_status_t l9963e_bal_set_time(l9963e_t *h, uint8_t dev, uint8_t cell, uint
         return L9963E_ERR_PARAM;
     }
     code = l9963e_conv_bal_time_code(seconds, h->cfg.balancing.timer_fine);
-    return l9963e_reg_update(h, dev, thr_reg(cell), 0x7FuL << thr_pos(cell), code << thr_pos(cell));
+    return l9963e_reg_update(h, dev, thr_reg(cell), 0x7Fu << thr_pos(cell), code << thr_pos(cell));
 }
 
 l9963e_status_t l9963e_bal_set_times(l9963e_t *h, uint8_t dev, const uint32_t seconds[L9963E_CELLS])

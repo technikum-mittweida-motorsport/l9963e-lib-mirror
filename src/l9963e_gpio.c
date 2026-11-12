@@ -33,7 +33,7 @@ l9963e_status_t l9963e_gpio_set_mode(l9963e_t *h, uint8_t dev, uint8_t gpio, l99
     if ((h == NULL) || !gpio_ok(gpio) || ((uint32_t)mode > (uint32_t)L9963E_GPIO_DIGITAL_OUT)) {
         return L9963E_ERR_PARAM;
     }
-    st = l9963e_reg_update(h, dev, L9963E_REG_GPIO9_3_CONF, 3uL << pos, conf_code(mode) << pos);
+    st = l9963e_reg_update(h, dev, L9963E_REG_GPIO9_3_CONF, 3u << pos, conf_code(mode) << pos);
     if (st == L9963E_OK) {
         st = l9963e_reg_update(h, dev, (uint8_t)(L9963E_REG_GPIO3_MEAS + i), L9963E_GPIO3_MEAS_RATIO_ABS_3_SEL_MSK,
                                (mode == L9963E_GPIO_ANALOG_RATIO) ? L9963E_GPIO3_MEAS_RATIO_ABS_3_SEL_MSK : 0u);
@@ -51,7 +51,7 @@ l9963e_status_t l9963e_gpio_write(l9963e_t *h, uint8_t dev, uint8_t gpio, bool l
     if ((h == NULL) || !gpio_ok(gpio)) {
         return L9963E_ERR_PARAM;
     }
-    return l9963e_reg_update(h, dev, L9963E_REG_GPOXON_AND_GPI93, 1uL << pos, level ? (1uL << pos) : 0u);
+    return l9963e_reg_update(h, dev, L9963E_REG_GPOXON_AND_GPI93, 1u << pos, level ? (1u << pos) : 0u);
 }
 
 l9963e_status_t l9963e_gpio_read_inputs(l9963e_t *h, uint8_t dev, uint8_t *levels)

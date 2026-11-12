@@ -195,7 +195,7 @@ static void queue_config(l9963e_t *h, batch_t *t)
     v = 0u;
     for (i = 0u; i < L9963E_GPIOS; i++) {
         if ((c->gpio.pin[i].mode == L9963E_GPIO_DIGITAL_OUT) && c->gpio.pin[i].output_high) {
-            v |= 1uL << (L9963E_GPOXON_AND_GPI93_GPO3ON_POS + i);
+            v |= 1u << (L9963E_GPOXON_AND_GPI93_GPO3ON_POS + i);
         }
     }
     batch_write(t, 0u, L9963E_REG_GPOXON_AND_GPI93, v);
@@ -214,7 +214,7 @@ static void queue_config(l9963e_t *h, batch_t *t)
     v = c->safety.faultmask2_extra & l9963e_reg_access[L9963E_REG_FAULTMASK2].rw_msk;
     for (i = 0u; i < L9963E_GPIOS; i++) {
         if (c->gpio.pin[i].mask_fastchg_ot) {
-            v |= 1uL << (L9963E_FAULTMASK2_GPIO3_FASTCHG_OT_MSK_POS + i);
+            v |= 1u << (L9963E_FAULTMASK2_GPIO3_FASTCHG_OT_MSK_POS + i);
         }
     }
     batch_write(t, 0u, L9963E_REG_FAULTMASK2, v);
@@ -229,7 +229,7 @@ static void queue_config(l9963e_t *h, batch_t *t)
     v |= L9963E_FIELD_VAL(L9963E_CSA_GPIO_MSK_OVC_NORM_MSK, c->current.ovc_normal_mask ? 1u : 0u);
     for (i = 0u; i < L9963E_GPIOS; i++) {
         if (c->gpio.pin[i].mask_ot_ut) {
-            v |= 1uL << (L9963E_CSA_GPIO_MSK_GPIO3_OT_UT_MSK_POS + i);
+            v |= 1u << (L9963E_CSA_GPIO_MSK_GPIO3_OT_UT_MSK_POS + i);
         }
     }
     batch_write(t, 0u, L9963E_REG_CSA_GPIO_MSK, v);
@@ -676,8 +676,8 @@ l9963e_status_t l9963e_chain_poll(l9963e_t *h)
         break;
     case SU_PROBE:
         if (l9963e_chain_probe(h, &responding) == L9963E_OK) {
-            const uint32_t all = (h->cfg.chain.n_devices >= 32u) ? 0xFFFFFFFFuL
-                                                                   : ((1uL << h->cfg.chain.n_devices) - 1u);
+            const uint32_t all = (h->cfg.chain.n_devices >= 32u) ? 0xFFFFFFFFu
+                                                                   : ((1u << h->cfg.chain.n_devices) - 1u);
             if (!h->cfg.chain.reset_on_init && (responding == all)) {
                 h->responding_mask = responding;
                 h->su.step = SU_FINALIZE; /* keep the running chain, just reconfigure */

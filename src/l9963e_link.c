@@ -131,7 +131,7 @@ void l9963e_shadow_store(l9963e_t *h, uint8_t dev, uint8_t addr, uint32_t value)
     last = (dev == L9963E_DEV_BROADCAST) ? h->cfg.chain.n_devices : dev;
     for (d = first; d <= last; d++) {
         h->shadow[d - 1u][addr - L9963E_SHADOW_FIRST] = value & l9963e_reg_access[addr].rw_msk;
-        h->shadow_valid[d - 1u] |= 1uL << (addr - L9963E_SHADOW_FIRST);
+        h->shadow_valid[d - 1u] |= 1u << (addr - L9963E_SHADOW_FIRST);
     }
 }
 

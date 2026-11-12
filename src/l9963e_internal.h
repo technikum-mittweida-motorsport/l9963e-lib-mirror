@@ -15,7 +15,7 @@
 #define L9963E_OPF_NOVERIFY (0x04u) /* write: echo payload is not compared */
 
 /* bit of device n in a device mask */
-#define L9963E_DEVBIT(n) (1uL << ((uint32_t)(n) - 1u))
+#define L9963E_DEVBIT(n) (1u << ((uint32_t)(n) - 1u))
 
 /** Elapsed microseconds since @p t0 (wrap-around safe). */
 static inline uint32_t l9963e_elapsed_us(const l9963e_t *h, uint32_t t0)

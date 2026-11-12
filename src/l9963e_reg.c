@@ -59,7 +59,7 @@ bool l9963e_shadow_get(const l9963e_t *h, uint8_t dev, uint8_t addr, uint32_t *v
         (addr < L9963E_SHADOW_FIRST) || (addr > L9963E_SHADOW_LAST)) {
         return false;
     }
-    if ((h->shadow_valid[dev - 1u] & (1uL << (addr - L9963E_SHADOW_FIRST))) == 0u) {
+    if ((h->shadow_valid[dev - 1u] & (1u << (addr - L9963E_SHADOW_FIRST))) == 0u) {
         return false;
     }
     *value = h->shadow[dev - 1u][addr - L9963E_SHADOW_FIRST];
