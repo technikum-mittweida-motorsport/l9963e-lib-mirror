@@ -60,7 +60,7 @@ SIM_TESTS  := $(patsubst test/sim/%.c,%,$(wildcard test/sim/test_*.c))
 TEST_BINS  := $(patsubst %,$(BUILD)/test/%$(EXE),$(TESTS)) $(patsubst %,$(BUILD)/test/sim_%$(EXE),$(SIM_TESTS))
 SIM_SRC    := $(wildcard sim/*.c)
 
-.PHONY: all lib shared test example py gen gen-check cross coverage misra fuzz fuzz-libfuzzer ci clean
+.PHONY: all lib shared test example examples-linux py gen gen-check cross coverage misra fuzz fuzz-libfuzzer ci clean
 
 all: lib test
 
@@ -119,6 +119,11 @@ $(BUILD)/example/host-sim$(EXE): examples/host-sim/main.c $(BUILD)/libl9963e_sim
 
 example: $(BUILD)/example/host-sim$(EXE)
 	./$(BUILD)/example/host-sim$(EXE)
+
+# Linux spidev example (compile only; needs linux/spi/spidev.h)
+examples-linux: $(BUILD)/libl9963e.a
+	@mkdir -p $(BUILD)/example
+	$(CC) $(CFLAGS_TEST) examples/linux-spidev/l9963e_port_spidev.c $(BUILD)/libl9963e.a -o $(BUILD)/example/spidev
 
 test: $(TEST_BINS)
 	@fail=0; for t in $(TEST_BINS); do echo "== $$t"; ./$$t || fail=1; done; \

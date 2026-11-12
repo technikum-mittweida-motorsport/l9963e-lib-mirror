@@ -31,6 +31,7 @@ unit-tests:
   script:
     - make all SANITIZE=1
     - make example SANITIZE=1
+    - make examples-linux
 
 python-model:
   <<: *deps
