@@ -75,7 +75,9 @@ Found while transcribing the burst layouts from DS Tables 24-26 (checked against
   that already got GO2SLP (DS §4.1.5). Needs timed balancing with times per cell and one broadcast
   GO2SLP (`l9963e_chain_sleep`).
 - The AMS system timer runs at 50 kHz: `System::getTimeUs()` has 20 µs steps and
-  `System::delayUs()` rounds down. The AMS port sets `time_res_us = 20` and rounds delays up.
+  `System::delayUs()` rounds down to whole ticks (a delay below 20 µs returns at once). The AMS
+  port passes delays through unchanged and sets `time_res_us = 20`; the library re-measures every
+  wait with `time_us` and extends it by one step, so neither shortens a datasheet minimum.
 - Board: if PA2 drives against the L9963T BNE output, the L9963T detects the short
   (DS13590 §3.2.1.5, TBNE_SHORT_DET) and sets BNE high-impedance until the next DIS toggle -
   no damage, but BNE is unusable until PA2 is an input.
