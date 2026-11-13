@@ -16,12 +16,20 @@ static l9963e_config_t cfg;
 
 static void configure(void)
 {
+#if defined(HIL_APP_CONFIG) && HIL_APP_CONFIG
+    /* the product's own configuration: the tests prove what really runs */
+    hil_app_config(&cfg);
+    TEST_ASSERT_EQUAL_UINT8_MESSAGE(HIL_N_DEVICES, cfg.chain.n_devices, "hil_app_config: n_devices");
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(HIL_CELL_MASK, cfg.cells.enable_mask, "hil_app_config: cell mask");
+    TEST_ASSERT_TRUE_MESSAGE(cfg.adc.vtref != L9963E_VTREF_OFF, "hil_app_config: GPIO tests need VTREF");
+#else
     l9963e_config_default(&cfg);
     cfg.chain.n_devices = HIL_N_DEVICES;
     cfg.cells.enable_mask = HIL_CELL_MASK;
     cfg.vcell.ov_mv = HIL_CELL_MAX_MV;
     cfg.vcell.uv_mv = HIL_CELL_MIN_MV;
     cfg.adc.vtref = L9963E_VTREF_ON;
+#endif
 }
 
 static void say(const char *fmt, unsigned long a, unsigned long b)

@@ -16,6 +16,9 @@ The same file is built for the host against the simulator (`make hil-sim`, part 
 2. Set the chain under test: `-DHIL_N_DEVICES=4 -DHIL_CELL_MASK=0x3FFF`, or
    `-DHIL_EXTERN_CONFIG=1` and define `const uint8_t hil_n_devices` and
    `const uint16_t hil_cell_mask` in your code.
+   Recommended: also `-DHIL_APP_CONFIG=1` and implement `hil_app_config(l9963e_config_t *)`
+   with the configuration your product really uses. Without it the tests run with
+   `l9963e_config_default()` (amplitude, filters, GPIO limits … then differ from the product).
 3. Build `test_hil.c`, `hil_common.c`, `test/vendor/unity/unity.c` (with
    `UNITY_OUTPUT_CHAR(c)` = `hil_putc(c)`) and the library for the target, call `hil_run()`.
 4. Read the protocol on the UART. Interactive steps print `>>> ACTION`, `>>> EXPECTED` and
@@ -23,7 +26,8 @@ The same file is built for the host against the simulator (`make hil-sim`, part 
 
 **TMM AMS:** already integrated. Set `USE_L9963E_LIB true`, start the LV test menu (debug1
 pin) and press `4`. Files: `ams-master/source/test/lv/lv_test_l9963e_hil.c` and
-`lv_test_l9963e.cpp`.
+`lv_test_l9963e.cpp`. The AMS uses `HIL_APP_CONFIG`: the tests run with
+`L9963Config::fill()`, i.e. exactly the configuration of the firmware.
 
 ## What each test proves
 

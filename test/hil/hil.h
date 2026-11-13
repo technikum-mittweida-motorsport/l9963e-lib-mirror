@@ -37,6 +37,16 @@ extern const uint16_t hil_cell_mask;
 #define HIL_CELL_MAX_MV (4500u)
 #endif
 
+/**
+ * Optional, with -DHIL_APP_CONFIG=1: fill @p cfg with the configuration the product really
+ * uses (e.g. the application's central configuration). The tests then check exactly that
+ * configuration instead of the library defaults; its chain.n_devices and cells.enable_mask
+ * must match HIL_N_DEVICES and HIL_CELL_MASK. Without it the tests use l9963e_config_default().
+ */
+#if defined(HIL_APP_CONFIG) && HIL_APP_CONFIG
+void hil_app_config(l9963e_config_t *cfg);
+#endif
+
 /** Port of the real hardware (prepared: SPI started, static pins set). */
 const l9963e_port_t *hil_port(void);
 

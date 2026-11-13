@@ -124,8 +124,17 @@ $(HIL_BIN): $(wildcard test/hil/*.c test/hil/*.h) $(BUILD)/libl9963e_sim.a $(BUI
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_TEST) -Isim -Itest/hil test/hil/test_hil.c test/hil/hil_common.c test/hil/hil_sim.c 	    $(BUILD)/unity.o $(BUILD)/libl9963e_sim.a -o $@
 
-hil-sim: $(HIL_BIN)
+# the same tests with an application configuration (hil_app_config, -DHIL_APP_CONFIG=1)
+HIL_APP_BIN := $(BUILD)/test/hil_sim_appcfg$(EXE)
+TEST_BINS += $(HIL_APP_BIN)
+$(HIL_APP_BIN): $(wildcard test/hil/*.c test/hil/*.h) $(BUILD)/libl9963e_sim.a $(BUILD)/unity.o
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_TEST) -DHIL_APP_CONFIG=1 -Isim -Itest/hil test/hil/test_hil.c test/hil/hil_common.c test/hil/hil_sim.c \
+	    $(BUILD)/unity.o $(BUILD)/libl9963e_sim.a -o $@
+
+hil-sim: $(HIL_BIN) $(HIL_APP_BIN)
 	./$(HIL_BIN)
+	./$(HIL_APP_BIN)
 
 # host example against the simulator (docs/getting-started.md)
 $(BUILD)/example/host-sim$(EXE): examples/host-sim/main.c $(BUILD)/libl9963e_sim.a
