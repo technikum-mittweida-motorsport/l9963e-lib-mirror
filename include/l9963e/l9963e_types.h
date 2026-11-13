@@ -9,7 +9,16 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <limits.h>
+
 #include "l9963e_cfg.h"
+
+/* The library uses unsigned int constants for 18-bit register values and shifts up to
+ * bit 17 (e.g. 1u << 17). That needs an int of at least 32 bits (true for ARM, PowerPC,
+ * RISC-V, x86/x64); 16-bit targets (MSP430, AVR) are not supported. */
+#if UINT_MAX < 0xFFFFFFFFu
+#error "l9963e: unsigned int must have at least 32 bits (see docs/porting.md)"
+#endif
 
 #ifdef __cplusplus
 extern "C" {

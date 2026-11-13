@@ -2,6 +2,10 @@
 
 The library is plain C99 without hardware access. Everything platform specific goes through
 one struct, `l9963e_port_t` (`include/l9963e/l9963e_port.h`). This page explains every field.
+
+**Requirement:** `unsigned int` must have at least 32 bits (ARM, PowerPC, RISC-V, x86/x64).
+Register values are 18 bits wide and handled as `unsigned int` constants; 16-bit targets
+(MSP430, AVR) are rejected at compile time by `l9963e_types.h`.
 Working ports: [`examples/`](../examples) and, for the SPC58 of the AMS,
 `ams-master/source/wrapper/L9963Port.cpp`.
 
@@ -22,8 +26,8 @@ Working ports: [`examples/`](../examples) and, for the SPC58 of the AMS,
 |---|---|---|
 | `ctx` | – | any pointer you like; passed back as first argument of every callback (e.g. your SPI handle) |
 | `spi_xfer(ctx, tx, rx, len)` | **yes** | one full-duplex transfer of `len` bytes inside **one chip-select window**: CS low, clock out `tx`, store `rx`, CS high. `len` is always a multiple of 5. Return `L9963E_OK` or `L9963E_ERR_PORT`. |
-| `time_us(ctx)` | **yes** | free-running microsecond counter. May wrap around at 2^32. Resolution 1–10 µs is enough. |
-| `delay_us(ctx, us)` | no | wait at least `us`. If NULL the library spins on `time_us`. An RTOS sleep is fine if it never returns early. |
+| `time_us(ctx)` | **yes** | free-running microsecond counter. May wrap around at 2^32. Any resolution works if you set `caps.time_res_us` to it (e.g. 20 for a 50 kHz timer): every minimum time and timeout is extended by one step. |
+| `delay_us(ctx, us)` | no | wait about `us`. If NULL the library spins on `time_us`. It may return early (e.g. a tick-based delay that rounds down): the library measures with `time_us` afterwards and waits the rest. |
 | `pin_write(ctx, pin, level)` | no | drive `L9963E_PIN_TXEN`, `_ISOFREQ`, `_TXAMP`, `_DIS` (only the pins whose `caps` flag is set are used) |
 | `pin_read(ctx, pin)` | no | sample `L9963E_PIN_BNE` and `L9963E_PIN_FAULT` |
 | `lock(ctx)` / `unlock(ctx)` | no | only if several threads/cores use the same chain; both or none |
