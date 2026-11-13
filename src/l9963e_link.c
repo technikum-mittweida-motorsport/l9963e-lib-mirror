@@ -36,7 +36,10 @@
 #define PIN_SETUP_NS_DEFAULT (2000u) /* L9963T TTXEN_DEGLITCH + RC filter, DS13590 3.2.1.6 */
 /* Rolling counter self check (DS 4.11.24 says the devices mirror bit 24, Table 31 marks it
  * "don't care"): enforced only after RC_HITS_TO_VERIFY mirrored answers in a row; switched
- * off with a warning if RC_MISSES_TO_DISABLE otherwise valid answers did not mirror it first. */
+ * off with a warning if, before that, at least RC_MISSES_TO_DISABLE otherwise valid answers
+ * did not mirror it AND they are at least half of all answers. A device that does not mirror
+ * answers with a constant bit and misses every second command (50 %); single stale answers -
+ * what the check is for - are much rarer and never switch it off. */
 #define RC_HITS_TO_VERIFY (8u)
 #define RC_MISSES_TO_DISABLE (4u)
 
@@ -403,17 +406,23 @@ static l9963e_status_t eval_answer(l9963e_t *h, l9963e_txn_op_t *op, const uint8
             h->stats.rolling++;
             if (!h->rc_verified) {
                 h->rc_hits = 0u;
-                h->rc_misses++;
-                if (h->rc_misses >= RC_MISSES_TO_DISABLE) {
-                    /* CRC, device and address right, only the counter not mirrored, again and
-                     * again before it ever worked: these devices do not support it */
+                if (h->rc_misses < 255u) {
+                    h->rc_misses++;
+                }
+                if ((h->rc_misses >= RC_MISSES_TO_DISABLE) && (h->rc_misses >= h->rc_good)) {
+                    /* CRC, device and address right, only the counter not mirrored, in at
+                     * least half of the answers before it ever worked: not supported */
                     h->cfg.chain.rolling_counter = false;
+                    h->stats.rc_disabled = 1u;
                     l9963e_log(h, L9963E_LOG_WARN, "l9963e: devices do not mirror the rolling counter, check disabled");
                 }
             }
             return L9963E_ERR_ECHO; /* answer belongs to another (older) command */
         }
         if (!h->rc_verified) {
+            if (h->rc_good < 255u) {
+                h->rc_good++;
+            }
             h->rc_hits++;
             h->rc_verified = (h->rc_hits >= RC_HITS_TO_VERIFY);
         }

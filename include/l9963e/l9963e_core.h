@@ -47,6 +47,8 @@ typedef struct {
     uint32_t resyncs;   /**< answer-queue resynchronisations */
     uint32_t gsw_fault; /**< answers whose GSW reported an internal device failure */
     uint32_t rolling;   /**< answers with a wrong rolling counter (stale/repeated answer) */
+    uint32_t rc_disabled; /**< 1 = the devices never mirrored the rolling counter, the check
+                               switched itself off (DS 4.11.24 vs. Table 31, errata E7) */
 } l9963e_stats_t;
 
 /** Details of the last failed operation. */
@@ -110,6 +112,7 @@ typedef struct l9963e {
     bool rc_verified;             /* the devices mirrored the rolling counter often enough */
     uint8_t rc_hits;              /* consecutive mirrored answers before verification */
     uint8_t rc_misses;            /* not mirrored answers before verification */
+    uint8_t rc_good;              /* mirrored answers before verification (total, saturating) */
     l9963e_pending_t pending;
     uint32_t shadow[L9963E_MAX_DEVICES][L9963E_SHADOW_COUNT];
     uint32_t shadow_valid[L9963E_MAX_DEVICES];

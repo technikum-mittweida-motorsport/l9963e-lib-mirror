@@ -418,6 +418,48 @@ static void test_rolling_counter_check_switches_off_if_never_mirrored(void)
     TEST_ASSERT_EQUAL(L9963E_OK, l9963e_chain_start_blocking(&g_h));
     TEST_ASSERT_FALSE(l9963e_get_config(&g_h)->chain.rolling_counter);
     TEST_ASSERT_TRUE(g_h.stats.rolling >= 4u);
+    TEST_ASSERT_EQUAL_UINT32(1u, g_h.stats.rc_disabled);
+    read_ids(2);
+}
+
+static void test_scattered_stale_answers_keep_the_rolling_counter_check(void)
+{
+    /* review R2: single stale answers between mirrored ones are what the check is for;
+     * they must not switch it off, even before it was verified (never 8 good in a row here) */
+    uint32_t v = 0;
+    uint8_t i;
+    uint8_t k;
+    fx_setup(2, L9963E_PHY_L9963T, true, false);
+    g_cfg.timing.retries = 0u;
+    fx_addressed(L9963E_ISO_SLOW);
+    for (i = 0u; i < 6u; i++) {
+        for (k = 0u; k < 3u; k++) {
+            TEST_ASSERT_EQUAL(L9963E_OK, l9963e_reg_read(&g_h, 1u, L9963E_REG_DEV_GEN_CFG, &v));
+        }
+        /* one answer with the wrong counter (the simulator answers bit 24 = 0; the
+         * library alternates it, so the next odd command is the one that misses) */
+        g_sim.rc_broken = true;
+        while (l9963e_reg_read(&g_h, 1u, L9963E_REG_DEV_GEN_CFG, &v) == L9963E_OK) {
+        }
+        g_sim.rc_broken = false;
+    }
+    TEST_ASSERT_FALSE(g_h.rc_verified);
+    TEST_ASSERT_TRUE(l9963e_get_config(&g_h)->chain.rolling_counter);
+    TEST_ASSERT_EQUAL_UINT32(0u, g_h.stats.rc_disabled);
+    TEST_ASSERT_EQUAL_UINT32(6u, g_h.stats.rolling);
+}
+
+static void test_config_update_keeps_a_disabled_rolling_counter_off(void)
+{
+    /* review R2: a new configuration (rolling_counter = true) cannot make the hardware mirror it */
+    fx_setup(2, L9963E_PHY_L9963T, true, false);
+    g_sim.rc_broken = true;
+    fx_init();
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_chain_start_blocking(&g_h));
+    TEST_ASSERT_EQUAL_UINT32(1u, g_h.stats.rc_disabled);
+    g_cfg.chain.rolling_counter = true;
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_config_update(&g_h, &g_cfg));
+    TEST_ASSERT_FALSE(l9963e_get_config(&g_h)->chain.rolling_counter);
     read_ids(2);
 }
 
@@ -481,6 +523,8 @@ int main(void)
     RUN_TEST(test_coarse_time_base_keeps_the_inter_frame_gap);
     RUN_TEST(test_rolling_counter_is_verified_on_mirroring_devices);
     RUN_TEST(test_rolling_counter_check_switches_off_if_never_mirrored);
+    RUN_TEST(test_scattered_stale_answers_keep_the_rolling_counter_check);
+    RUN_TEST(test_config_update_keeps_a_disabled_rolling_counter_off);
     RUN_TEST(test_init_drives_txen_and_isofreq);
     RUN_TEST(test_late_burst_frames_are_read_again);
     return UNITY_END();

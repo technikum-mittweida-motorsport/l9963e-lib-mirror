@@ -301,6 +301,11 @@ l9963e_status_t l9963e_config_update(l9963e_t *h, const l9963e_config_t *cfg)
         return st;
     }
     h->cfg = *cfg;
+    if (h->stats.rc_disabled != 0u) {
+        /* the devices of this chain do not mirror the rolling counter (self check):
+         * a new configuration cannot change the hardware, keep the check off */
+        h->cfg.chain.rolling_counter = false;
+    }
     return l9963e_config_apply(h);
 }
 
