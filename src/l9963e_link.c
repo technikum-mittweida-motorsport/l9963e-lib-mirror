@@ -284,7 +284,7 @@ static l9963e_status_t fetch(l9963e_t *h, uint8_t rx[L9963E_FRAME_LEN], bool wai
         if (h->link_mode == L9963E_LINK_BNE) {
             const uint32_t limit = 2u * h->gap_after_last_us + 50u;
             while (!h->port->pin_read(h->port->ctx, L9963E_PIN_BNE)) {
-                if (l9963e_elapsed_us(h, h->t_last_cmd_us) > limit) {
+                if (l9963e_passed(h, h->t_last_cmd_us, limit)) {
                     h->stats.timeout++;
                     return L9963E_ERR_TIMEOUT;
                 }
@@ -803,7 +803,7 @@ static l9963e_status_t burst_once(l9963e_t *h, uint8_t dev, uint8_t cmd, uint32_
             if (h->link_mode == L9963E_LINK_BNE) {
                 const uint32_t limit = h->timing.burst_wait_us + h->timing.inter_frame_us;
                 while (!h->port->pin_read(h->port->ctx, L9963E_PIN_BNE)) {
-                    if (l9963e_elapsed_us(h, t_cmd) > limit) {
+                    if (l9963e_passed(h, t_cmd, limit)) {
                         return L9963E_ERR_TIMEOUT;
                     }
                 }
@@ -812,7 +812,7 @@ static l9963e_status_t burst_once(l9963e_t *h, uint8_t dev, uint8_t cmd, uint32_
             /* without BNE a frame may still be on its way (long chain, slow cable):
              * the queue then reads idle - read again instead of failing the burst */
             while ((st == L9963E_OK) && (h->link_mode != L9963E_LINK_BNE) &&
-                   frame_is_idle(&buf[(uint32_t)k * L9963E_FRAME_LEN]) && (l9963e_elapsed_us(h, t_cmd) < budget)) {
+                   frame_is_idle(&buf[(uint32_t)k * L9963E_FRAME_LEN]) && !l9963e_passed(h, t_cmd, budget)) {
                 l9963e_delay(h, frame_us);
                 st = burst_fetch(h, &buf[(uint32_t)k * L9963E_FRAME_LEN]);
             }

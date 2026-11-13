@@ -503,10 +503,16 @@ static void process_command(l9963e_sim_t *s, const uint8_t frame[5], l9963e_iso_
                 d->waking = true;
                 d->wake_at_us = s->now_us + 2000u; /* TWAKEUP */
                 s->wake_frames++;
+            } else if ((f.dev == 0u) && f.rw_burst) {
+                /* DS 4.1.4: a frame before TWAKEUP may be discarded - here the broadcast
+                 * write of the addressing procedure, which must wait for the wake-up */
+                s->bcast_while_waking++;
+            } else {
+                /* wake-up frames and probes may hit a waking unit by design */
             }
             return; /* frame only wakes, it is not interpreted or forwarded */
         }
-        if (d->waking || (dev_freq(d) != freq)) {
+        if (dev_freq(d) != freq) {
             return;
         }
         d->last_rx_us = s->now_us;

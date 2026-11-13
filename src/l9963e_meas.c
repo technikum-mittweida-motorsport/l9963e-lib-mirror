@@ -93,7 +93,7 @@ l9963e_status_t l9963e_meas_wait(l9963e_t *h, uint8_t dev)
         if ((st != L9963E_OK) || !busy) {
             return st;
         }
-        if (l9963e_elapsed_us(h, t0) > (3u * wait)) {
+        if (l9963e_passed(h, t0, 3u * wait)) {
             return l9963e_fail(h, L9963E_ERR_TIMEOUT, dev, L9963E_REG_ADCV_CONV);
         }
         l9963e_delay(h, wait / 8u + 50u);

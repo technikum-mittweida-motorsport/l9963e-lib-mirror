@@ -114,6 +114,7 @@ typedef struct l9963e_sim {
     /* L9963T pin sampling at NCS (DS13590 3.2.1.6): a level change needs pin_setup_ns */
     uint32_t pin_setup_ns;               /* default 1400 ns (TTXEN_DEGLITCH + RC filter) */
     uint32_t pin_setup_violations;       /* NCS came too early after a TXEN/ISOFREQ change */
+    uint32_t bcast_while_waking;         /* broadcast writes that reached a unit before TWAKEUP */
     bool txen_prev, txen_pending;
     uint32_t txen_change_us;
     bool isofreq_prev, isofreq_pending;

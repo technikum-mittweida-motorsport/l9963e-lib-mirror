@@ -399,6 +399,22 @@ static void test_coarse_time_base_keeps_the_inter_frame_gap(void)
     TEST_ASSERT_TRUE(g_sim.min_cmd_gap_us >= l9963e_get_timing(&g_h)->inter_frame_us);
 }
 
+static void test_coarse_time_base_keeps_twakeup(void)
+{
+    /* review R3: with a 20 us time base the wake-up wait must still last TWAKEUP in real
+     * time before the addressing broadcast (DS 4.1.4); every phase of the timer is tried */
+    uint32_t phase;
+    for (phase = 0u; phase < 20u; phase++) {
+        fx_setup(3, L9963E_PHY_L9963T, true, false);
+        g_sim.now_us += phase;
+        g_sim.time_res_us = 20u;
+        g_sim.port.caps.time_res_us = 20u;
+        fx_init();
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_chain_start_blocking(&g_h));
+        TEST_ASSERT_EQUAL_UINT32(0u, g_sim.bcast_while_waking);
+    }
+}
+
 static void test_rolling_counter_is_verified_on_mirroring_devices(void)
 {
     fx_setup(2, L9963E_PHY_L9963T, true, false);
@@ -521,6 +537,7 @@ int main(void)
     RUN_TEST(test_txen_setup_time_before_chip_select);
     RUN_TEST(test_slower_pin_needs_longer_setup_setting);
     RUN_TEST(test_coarse_time_base_keeps_the_inter_frame_gap);
+    RUN_TEST(test_coarse_time_base_keeps_twakeup);
     RUN_TEST(test_rolling_counter_is_verified_on_mirroring_devices);
     RUN_TEST(test_rolling_counter_check_switches_off_if_never_mirrored);
     RUN_TEST(test_scattered_stale_answers_keep_the_rolling_counter_check);

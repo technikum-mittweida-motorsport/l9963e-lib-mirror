@@ -23,6 +23,16 @@ static inline uint32_t l9963e_elapsed_us(const l9963e_t *h, uint32_t t0)
     return h->port->time_us(h->port->ctx) - t0;
 }
 
+/**
+ * True once at least @p us have really passed since @p t0. A coarse time base
+ * (caps.time_res_us) may report a time up to one step early, so the step is added:
+ * use it for every datasheet minimum and every timeout.
+ */
+static inline bool l9963e_passed(const l9963e_t *h, uint32_t t0, uint32_t us)
+{
+    return l9963e_elapsed_us(h, t0) >= (us + (uint32_t)h->port->caps.time_res_us);
+}
+
 /** Wait until @p gap_us have passed since @p t0. */
 void l9963e_wait_since(l9963e_t *h, uint32_t t0, uint32_t gap_us);
 

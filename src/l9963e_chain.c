@@ -664,7 +664,7 @@ l9963e_status_t l9963e_chain_poll(l9963e_t *h)
     if (h->chain_state != L9963E_CHAIN_STARTING) {
         return (h->last_error.status != L9963E_OK) ? h->last_error.status : L9963E_ERR_STATE;
     }
-    if (l9963e_elapsed_us(h, h->su.t_start_us) > (h->cfg.timing.startup_timeout_ms * 1000u)) {
+    if (l9963e_passed(h, h->su.t_start_us, h->cfg.timing.startup_timeout_ms * 1000u)) {
         return su_fail(h, L9963E_ERR_TIMEOUT);
     }
     switch (h->su.step) {
@@ -700,7 +700,7 @@ l9963e_status_t l9963e_chain_poll(l9963e_t *h)
         break;
     case SU_RESET_WAIT:
         /* after SW_RST + GO2SLP the units restart slow (iso_freq_sel is cleared) */
-        if (l9963e_elapsed_us(h, h->su.t_mark_us) >= h->cfg.timing.wakeup_us) {
+        if (l9963e_passed(h, h->su.t_mark_us, h->cfg.timing.wakeup_us)) { /* TWAKEUP, DS 4.1.4 */
             l9963e_link_set_freq(h, L9963E_ISO_SLOW);
             h->su.step = SU_WAKE;
         }
@@ -711,7 +711,7 @@ l9963e_status_t l9963e_chain_poll(l9963e_t *h)
         st = L9963E_ERR_BUSY;
         break;
     case SU_WAIT_WAKE:
-        if (l9963e_elapsed_us(h, h->su.t_mark_us) >= h->cfg.timing.wakeup_us) {
+        if (l9963e_passed(h, h->su.t_mark_us, h->cfg.timing.wakeup_us)) { /* TWAKEUP, DS 4.1.4 */
             h->su.step = SU_ADDRESS;
         }
         st = L9963E_ERR_BUSY;
