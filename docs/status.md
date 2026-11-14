@@ -131,7 +131,7 @@ Umgesetzt:
 |---|---|
 | H1 TXEN-Setup-Zeit vor NCS (L9963T DS13590 §3.2.1.6) | `caps.pin_setup_ns` (Default 2 µs), Pin vor der Inter-Frame-Wartezeit umschalten; Simulator prüft die Setup-Zeit |
 | H2 Rolling Counter nur im Simulator belegt | Selbsterkennung: erzwungen nach 8 gespiegelten Antworten, sonst automatisch aus mit Warnung (Errata E7) |
-| H3 Sleep-Balancing (beide Wege) | im AMS dokumentiert (DS §4.7.3.1), Timed-Balancing ohne Zellzeiten wird abgelehnt |
+| H3 Sleep-Balancing (beide Wege) | wird im AMS nicht genutzt (Entscheidung 14.11.2026, normales Balancing reicht); Befund im AMS dokumentiert (DS §4.7.3.1), Timed-Balancing ohne Zellzeiten wird abgelehnt |
 | M1 20-µs-Zeitbasis des AMS | `caps.time_res_us`, AMS-Port setzt 20 |
 | M2 `l9963e_init` treibt TXEN nicht | Init treibt TXEN high und ISOFREQ low |
 | M3 doppelter Start im AMS | `writeConfig()`/`start()` behalten eine laufende Chain (nur Config schreiben + prüfen) |
@@ -141,6 +141,19 @@ Umgesetzt:
 
 Offen bzw. bewusst so gelassen: N5 (`System::delayTicks` im AMS, vorbestehend), N6 (Broadcast-Antwort
 hinter dem L9963T wird ohne Prüfung akzeptiert, das Zurücklesen deckt es ab).
+
+## Re-Review (2026-11-13)
+
+Zweiter Durchgang, kein hoher Befund. Umgesetzt:
+
+| Befund | Umsetzung |
+|---|---|
+| R1 HIL-Tests liefen mit `l9963e_config_default()` | optionaler Hook `hil_app_config()` (`-DHIL_APP_CONFIG=1`); das AMS übergibt `L9963Config::fill()` |
+| R2 Rolling-Counter-Erkennung | Abschalten erst bei ≥ 4 Fehlversuchen **und** ≥ 50 % Fehlerquote; sichtbar in `l9963e_stats_t.rc_disabled`; `config_update` lässt eine abgeschaltete Prüfung aus |
+| R3 Wake-up-Wartezeit ohne Zeitauflösung | Mindestzeiten und Timeouts rechnen `caps.time_res_us` ein |
+| R4 AMS `start()` ohne Rückfall | laufende Chain wird nur zurückgelesen; antwortet sie nicht (z. B. nach dem Comm-Timeout eingeschlafen), folgt der volle Start |
+| R5 Errata-Text zur Zeitbasis | korrigiert |
+| R6 `int` ≥ 32 Bit | wird beim Build geprüft und ist dokumentiert |
 
 ## Nächste Schritte
 
