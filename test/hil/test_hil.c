@@ -220,12 +220,18 @@ static void wait_ms(uint32_t ms)
 static void wake_without_reset(void)
 {
     uint32_t responding = 0u;
+    uint8_t frame[L9963E_FRAME_LEN];
     uint8_t i;
-    for (i = 0u; i <= HIL_N_DEVICES; i++) {
-        if ((l9963e_chain_probe(&h, &responding) == L9963E_OK) && (responding == all_devices())) {
-            return;
-        }
+    /* like the start-up (DS Figure 7): one wake frame per unit, TWAKEUP after each, the
+     * frame is not interpreted (DS 4.1.1) */
+    l9963e_link_set_freq(&h, L9963E_ISO_SLOW); /* a woken unit restarts slow */
+    l9963e_frame_cmd_read(frame, 2u, L9963E_REG_DEV_GEN_CFG);
+    for (i = 0u; i < HIL_N_DEVICES; i++) {
+        (void)l9963e_link_send_raw(&h, frame);
         wait_ms(3u); /* TWAKEUP 2 ms, DS 4.1.4 */
+    }
+    if ((l9963e_chain_probe(&h, &responding) == L9963E_OK) && (responding == all_devices())) {
+        return;
     }
     say("wake: responding 0x%lx of 0x%lx", (unsigned long)responding, (unsigned long)all_devices());
     TEST_FAIL_MESSAGE("chain did not wake up without reset");
@@ -270,7 +276,8 @@ static void test_hil_timed_balancing_stops_by_itself(void)
         TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_stop(&h, dev));
         TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_mode(&h, dev, cfg.balancing.mode, cfg.balancing.timer_fine));
     }
-    TEST_ASSERT_UINT32_WITHIN(6000u, 8000u, waited + 2000u);
+    /* 8 s in 4 s steps: over between 8 and 12 s after the start (poll every 0.5 s) */
+    TEST_ASSERT_UINT32_WITHIN(2500u, 10000u, waited + 2000u);
 }
 
 /* matrix: bal_set_silent: timed balancing continues while the chain sleeps (DS 4.7.4) */
