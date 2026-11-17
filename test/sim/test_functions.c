@@ -74,6 +74,32 @@ static void test_timed_balancing_runs_to_end(void)
     TEST_ASSERT_EQUAL(L9963E_BAL_ONGOING, i.state);
 }
 
+/* found on the bench 2026-11-17: timed mode set for one device only, silent balancing refused */
+static void test_silent_balancing_follows_the_mode_of_the_device(void)
+{
+    ready_chain(2);
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_mode(&g_h, 1u, L9963E_BAL_TIMED, true));
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_silent(&g_h, 1u, true));
+    TEST_ASSERT_EQUAL_UINT32(1u, (reg(1u, L9963E_REG_BAL_1) >> 16) & 1u);
+    TEST_ASSERT_EQUAL(L9963E_ERR_STATE, l9963e_bal_set_silent(&g_h, 2u, true)); /* still manual */
+}
+
+/* DS 4.7.4: with slp_bal_conf, timed balancing continues while the device sleeps */
+static void test_silent_balancing_survives_sleep(void)
+{
+    ready_chain(1);
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_mode(&g_h, 1u, L9963E_BAL_TIMED, true));
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_time(&g_h, 1u, 2u, 60u));
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_cells(&g_h, 1u, 0x2u));
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_silent(&g_h, 1u, true));
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_start(&g_h, 1u));
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_chain_sleep(&g_h));
+    l9963e_sim_advance(&g_sim, 10000000u);
+    TEST_ASSERT_TRUE(g_sim.dev[0].bal_running);
+    l9963e_sim_advance(&g_sim, 60000000u); /* the timer still ends the balancing */
+    TEST_ASSERT_FALSE(g_sim.dev[0].bal_running);
+}
+
 static void test_balancing_parameter_checks(void)
 {
     uint32_t t[14] = { 0 };
@@ -174,6 +200,8 @@ int main(void)
     RUN_TEST(test_manual_balancing_start_change_stop);
     RUN_TEST(test_other_bal1_changes_do_not_restart_balancing);
     RUN_TEST(test_timed_balancing_runs_to_end);
+    RUN_TEST(test_silent_balancing_follows_the_mode_of_the_device);
+    RUN_TEST(test_silent_balancing_survives_sleep);
     RUN_TEST(test_balancing_parameter_checks);
     RUN_TEST(test_gpio_modes_outputs_inputs);
     RUN_TEST(test_gpio_limits_and_faults);

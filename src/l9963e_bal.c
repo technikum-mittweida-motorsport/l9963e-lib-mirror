@@ -138,8 +138,17 @@ l9963e_status_t l9963e_bal_set_silent(l9963e_t *h, uint8_t dev, bool enable)
     if (h == NULL) {
         return L9963E_ERR_PARAM;
     }
-    if (enable && (h->cfg.balancing.mode != L9963E_BAL_TIMED)) {
-        return l9963e_fail(h, L9963E_ERR_STATE, dev, L9963E_REG_BAL_1); /* DS 4.7.4 */
+    if (enable) {
+        /* the mode of this device: l9963e_bal_set_mode() may have set it per device, so the
+         * shadow copy of BAL_2 decides; the configuration only when the shadow is unknown */
+        uint32_t bal2 = 0u;
+        l9963e_bal_mode_t mode = h->cfg.balancing.mode;
+        if ((dev != 0u) && l9963e_shadow_get(h, dev, L9963E_REG_BAL_2, &bal2)) {
+            mode = (l9963e_bal_mode_t)L9963E_FIELD_GET(bal2, L9963E_BAL_2_BALMODE);
+        }
+        if (mode != L9963E_BAL_TIMED) {
+            return l9963e_fail(h, L9963E_ERR_STATE, dev, L9963E_REG_BAL_1); /* DS 4.7.4 */
+        }
     }
     return l9963e_reg_update(h, dev, L9963E_REG_BAL_1, L9963E_BAL_1_SLP_BAL_CONF_MSK,
                              L9963E_FIELD_VAL(L9963E_BAL_1_SLP_BAL_CONF, enable ? 1u : 0u));

@@ -65,6 +65,12 @@ static void main_por(l9963e_sim_dev_t *d)
     }
 }
 
+/* DS 4.7.4: timed balancing with slp_bal_conf continues as Silent Balancing while asleep */
+static bool silent_balancing(const l9963e_sim_dev_t *d)
+{
+    return d->bal_running && (((R(d, 0x04u) >> 16) & 3u) == 2u) && (BIT(R(d, 0x03u), 16) != 0u);
+}
+
 static uint32_t sleep_timeout_us(const l9963e_sim_dev_t *d)
 {
     static const uint32_t t[4] = { 32000u, 256000u, 1024000u, 2048000u };
@@ -216,7 +222,7 @@ static void dev_update(l9963e_sim_t *s, l9963e_sim_dev_t *d)
     if ((d->state == L9963E_SIM_NORMAL) && !d->waking && (BIT(R(d, 0x03u), 17) == 0u) &&
         ((s->now_us - d->last_rx_us) > sleep_timeout_us(d))) {
         d->state = L9963E_SIM_SLEEP;
-        d->bal_running = false;
+        d->bal_running = silent_balancing(d);
         R(d, 0x3Cu) |= 1u; /* Comm_timeout_flt */
     }
 }
@@ -338,7 +344,7 @@ static void do_write(l9963e_sim_t *s, l9963e_sim_dev_t *d, uint8_t addr, uint32_
         }
         if (slp == 2u) {
             d->state = L9963E_SIM_SLEEP;
-            d->bal_running = false;
+            d->bal_running = silent_balancing(d);
         }
     }
     if (addr == 0x03u) {
