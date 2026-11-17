@@ -192,6 +192,157 @@ static void test_hil_sleep_and_restart(void)
     TEST_ASSERT_EQUAL_HEX32((1u << HIL_N_DEVICES) - 1u, l9963e_chain_found_mask(&h));
 }
 
+/* ---- longer tests: timed balancing, silent balancing, communication timeout, NVM ---- */
+
+static uint32_t all_devices(void)
+{
+    return (1u << HIL_N_DEVICES) - 1u;
+}
+
+static void wait_ms(uint32_t ms)
+{
+    const l9963e_port_t *p = hil_port();
+    if (p->delay_us != NULL) {
+        while (ms > 0u) {
+            const uint32_t step = (ms > 100u) ? 100u : ms;
+            p->delay_us(p->ctx, step * 1000u);
+            ms -= step;
+        }
+    } else {
+        const uint32_t t0 = p->time_us(p->ctx);
+        while ((uint32_t)(p->time_us(p->ctx) - t0) < (ms * 1000u)) {
+        }
+    }
+}
+
+/* Wake a sleeping chain WITHOUT soft reset or new configuration (that would stop a running
+ * balancing): every probe wakes the next unit, the units keep their chip ID while asleep. */
+static void wake_without_reset(void)
+{
+    uint32_t responding = 0u;
+    uint8_t i;
+    for (i = 0u; i <= HIL_N_DEVICES; i++) {
+        if ((l9963e_chain_probe(&h, &responding) == L9963E_OK) && (responding == all_devices())) {
+            return;
+        }
+        wait_ms(3u); /* TWAKEUP 2 ms, DS 4.1.4 */
+    }
+    say("wake: responding 0x%lx of 0x%lx", (unsigned long)responding, (unsigned long)all_devices());
+    TEST_FAIL_MESSAGE("chain did not wake up without reset");
+}
+
+/* matrix: bal_set_mode(timed), bal_set_time, bal_info: a cell stops after its programmed time */
+static void test_hil_timed_balancing_stops_by_itself(void)
+{
+    l9963e_bal_info_t info;
+    uint8_t dev;
+    uint32_t waited = 0u;
+    start_ok();
+    for (dev = 1u; dev <= HIL_N_DEVICES; dev++) {
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_mode(&h, dev, L9963E_BAL_TIMED, true)); /* 4 s steps */
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_time(&h, dev, 1u, 8u));
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_cells(&h, dev, 0x0001u));
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_start(&h, dev));
+    }
+    wait_ms(2000u);
+    for (dev = 1u; dev <= HIL_N_DEVICES; dev++) {
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_info(&h, dev, &info));
+        TEST_ASSERT_EQUAL_MESSAGE(L9963E_BAL_ONGOING, info.state, "timed balancing did not start");
+    }
+    hil_print(">>> timed balancing: cell 1 of every device for 8 s");
+    /* programmed 8 s; the device counts in 4 s steps: done within 8..12 s */
+    do {
+        bool ongoing = false;
+        wait_ms(500u);
+        waited += 500u;
+        for (dev = 1u; dev <= HIL_N_DEVICES; dev++) {
+            TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_info(&h, dev, &info));
+            ongoing = ongoing || (info.state == L9963E_BAL_ONGOING);
+        }
+        if (!ongoing) {
+            break;
+        }
+    } while (waited < 20000u);
+    say("timed balancing over after %lu ms (+2000 ms), timer %lu", (unsigned long)waited, (unsigned long)info.timer);
+    for (dev = 1u; dev <= HIL_N_DEVICES; dev++) {
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_info(&h, dev, &info));
+        TEST_ASSERT_EQUAL_MESSAGE(L9963E_BAL_OVER, info.state, "timed balancing did not stop by itself");
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_stop(&h, dev));
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_mode(&h, dev, cfg.balancing.mode, cfg.balancing.timer_fine));
+    }
+    TEST_ASSERT_UINT32_WITHIN(6000u, 8000u, waited + 2000u);
+}
+
+/* matrix: bal_set_silent: timed balancing continues while the chain sleeps (DS 4.7.4) */
+static void test_hil_silent_balancing_continues_in_sleep(void)
+{
+    l9963e_bal_info_t info;
+    uint8_t dev;
+    start_ok();
+    for (dev = 1u; dev <= HIL_N_DEVICES; dev++) {
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_mode(&h, dev, L9963E_BAL_TIMED, true));
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_time(&h, dev, 2u, 60u));
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_cells(&h, dev, 0x0002u));
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_silent(&h, dev, true));
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_start(&h, dev));
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_info(&h, dev, &info));
+        TEST_ASSERT_TRUE(info.silent_enabled);
+        TEST_ASSERT_EQUAL(L9963E_BAL_ONGOING, info.state);
+    }
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_chain_sleep(&h));
+    hil_print(">>> silent balancing: chain ASLEEP for 20 s, cell 2 of every device must keep balancing");
+    wait_ms(20000u);
+    wake_without_reset();
+    for (dev = 1u; dev <= HIL_N_DEVICES; dev++) {
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_info(&h, dev, &info));
+        say("device %lu after sleep: balancing state %lu", (unsigned long)dev, (unsigned long)info.state);
+        TEST_ASSERT_EQUAL_MESSAGE(L9963E_BAL_ONGOING, info.state, "balancing did not survive the sleep");
+    }
+    start_ok(); /* soft reset + configuration: stops the balancing, normal state again */
+    for (dev = 1u; dev <= HIL_N_DEVICES; dev++) {
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_info(&h, dev, &info));
+        TEST_ASSERT_TRUE(info.state != L9963E_BAL_ONGOING);
+    }
+}
+
+/* matrix: set_comm_timeout, fsm_status: without frames the chain sleeps, wake source isoSPI */
+static void test_hil_comm_timeout_puts_chain_to_sleep(void)
+{
+    uint32_t responding = 0u;
+    l9963e_fsm_t fsm = L9963E_FSM_SLEEP;
+    l9963e_wake_source_t wake;
+    start_ok();
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_set_comm_timeout(&h, L9963E_COMM_TIMEOUT_256MS, false));
+    wait_ms(100u);
+    TEST_ASSERT_EQUAL_MESSAGE(L9963E_OK, l9963e_chain_probe(&h, &responding), "chain asleep before the timeout");
+    wait_ms(600u); /* > 256 ms without a frame */
+    TEST_ASSERT_TRUE_MESSAGE(l9963e_chain_probe(&h, &responding) != L9963E_OK, "chain still awake after the timeout");
+    wake_without_reset();
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_fsm_status(&h, 1u, &fsm, &wake));
+    say("after wake: FSM %lu, wake by isoline %lu", (unsigned long)fsm, (unsigned long)wake.isoline);
+    TEST_ASSERT_EQUAL(L9963E_FSM_NORMAL, fsm);
+    start_ok(); /* configured timeout again */
+}
+
+/* matrix: diag_trim_status, nvm_read: trimming loaded, NVM readable (read only, never written) */
+static void test_hil_trimming_and_nvm_read(void)
+{
+    l9963e_trim_status_t t;
+    uint16_t nvm[7];
+    uint8_t count = 0xFFu;
+    uint8_t dev;
+    start_ok();
+    for (dev = 1u; dev <= HIL_N_DEVICES; dev++) {
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_diag_trim_status(&h, dev, &t));
+        TEST_ASSERT_TRUE_MESSAGE(t.download_done, "trimming download not done");
+        TEST_ASSERT_TRUE_MESSAGE(t.trim_ok, "trimming not ok");
+        TEST_ASSERT_FALSE(t.crc_err_sect0 || t.crc_err_cal_ram || t.crc_err_cal_ff || t.ram_crc_err);
+        TEST_ASSERT_EQUAL(L9963E_OK, l9963e_nvm_read(&h, dev, nvm, &count));
+        TEST_ASSERT_TRUE_MESSAGE(count <= 32u, "NVM write counter out of range");
+        say("device %lu: NVM write counter %lu", (unsigned long)dev, (unsigned long)count);
+    }
+}
+
 int hil_run(void);
 int hil_run(void)
 {
@@ -204,5 +355,9 @@ int hil_run(void)
     RUN_TEST(test_hil_speed_switch_without_errors);
     RUN_TEST(test_hil_balancing_cell_1_of_device_1);
     RUN_TEST(test_hil_sleep_and_restart);
+    RUN_TEST(test_hil_trimming_and_nvm_read);
+    RUN_TEST(test_hil_comm_timeout_puts_chain_to_sleep);
+    RUN_TEST(test_hil_timed_balancing_stops_by_itself);
+    RUN_TEST(test_hil_silent_balancing_continues_in_sleep);
     return UNITY_END();
 }
