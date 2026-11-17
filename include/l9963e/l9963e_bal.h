@@ -64,7 +64,14 @@ l9963e_status_t l9963e_bal_start(l9963e_t *h, uint8_t dev);
 /** Stop balancing and return the FSM to idle (bal_start = 0, bal_stop = 1). dev 0 = all. */
 l9963e_status_t l9963e_bal_stop(l9963e_t *h, uint8_t dev);
 
-/** Allow timed balancing to continue in Silent Balancing when the device sleeps. */
+/**
+ * @brief Allow timed balancing to continue in Silent Balancing when the device sleeps.
+ *
+ * DS 4.1.5: GO2SLP or the communication timeout then leads to Silent Balancing instead of
+ * Sleep. Any wake-up frame (or the FAULT line) ends it: the balancing stops and the device
+ * returns to Normal - so do not talk to the chain while it should keep balancing.
+ * Verified on hardware 2026-11-17. Requires timed mode on this device (else L9963E_ERR_STATE).
+ */
 l9963e_status_t l9963e_bal_set_silent(l9963e_t *h, uint8_t dev, bool enable);
 
 /** Read the balancing state of one device. */

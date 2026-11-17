@@ -285,6 +285,7 @@ static void test_hil_silent_balancing_continues_in_sleep(void)
 {
     l9963e_bal_info_t info;
     uint8_t dev;
+    bool seen;
     start_ok();
     for (dev = 1u; dev <= HIL_N_DEVICES; dev++) {
         TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_mode(&h, dev, L9963E_BAL_TIMED, true));
@@ -297,14 +298,18 @@ static void test_hil_silent_balancing_continues_in_sleep(void)
         TEST_ASSERT_EQUAL(L9963E_BAL_ONGOING, info.state);
     }
     TEST_ASSERT_EQUAL(L9963E_OK, l9963e_chain_sleep(&h));
-    hil_print(">>> silent balancing: chain ASLEEP for 20 s, cell 2 of every device must keep balancing");
+    /* only the operator can see it: while asleep nothing can be read without waking the chain */
+    seen = hil_confirm("chain ASLEEP for 20 s: look at cell 2 of every device",
+                       "cell 2 keeps balancing (LED on) the whole time");
     wait_ms(20000u);
+    /* DS 4.1.5: any wake-up frame stops Silent Balancing, the device returns to Normal */
     wake_without_reset();
     for (dev = 1u; dev <= HIL_N_DEVICES; dev++) {
         TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_info(&h, dev, &info));
-        say("device %lu after sleep: balancing state %lu", (unsigned long)dev, (unsigned long)info.state);
-        TEST_ASSERT_EQUAL_MESSAGE(L9963E_BAL_ONGOING, info.state, "balancing did not survive the sleep");
+        say("device %lu after wake-up: balancing state %lu", (unsigned long)dev, (unsigned long)info.state);
+        TEST_ASSERT_TRUE_MESSAGE(info.state != L9963E_BAL_ONGOING, "wake-up did not stop silent balancing");
     }
+    TEST_ASSERT_TRUE_MESSAGE(seen, "operator did not see balancing while the chain slept");
     start_ok(); /* soft reset + configuration: stops the balancing, normal state again */
     for (dev = 1u; dev <= HIL_N_DEVICES; dev++) {
         TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_info(&h, dev, &info));

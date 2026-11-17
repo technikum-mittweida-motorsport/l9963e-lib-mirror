@@ -208,6 +208,10 @@ static void dev_update(l9963e_sim_t *s, l9963e_sim_dev_t *d)
 {
     if (d->waking && ((int32_t)(s->now_us - d->wake_at_us) >= 0)) {
         d->waking = false;
+        if (d->bal_running) { /* DS 4.1.5: a wake-up stops Silent Balancing */
+            d->bal_running = false;
+            R(d, 0x11u) = (R(d, 0x11u) & ~3u) | 1u;
+        }
         main_por(d);
         d->state = (chip_id(d) == 0u) ? L9963E_SIM_INIT : L9963E_SIM_NORMAL;
         d->last_rx_us = s->now_us;
