@@ -350,6 +350,72 @@ static void test_hil_trimming_and_nvm_read(void)
     }
 }
 
+/* ---- FAULT line (DS 4.3): needs FAULTL of device 1 wired to the MCU fault input ---- */
+
+static void enable_fault_line(bool heartbeat)
+{
+    cfg.fault_line.faulth_enable = true; /* every device but the top one listens to FAULTH */
+    cfg.fault_line.heartbeat_enable = heartbeat;
+    cfg.fault_line.heartbeat = L9963E_HEARTBEAT_4MS;
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_config_update(&h, &cfg));
+}
+
+/* matrix: diag_fault_line: FaultL_force of the top device reaches the MCU and is released */
+static void test_hil_fault_line_force_reaches_the_mcu(void)
+{
+    bool ok = false;
+    const l9963e_port_t *p = hil_port();
+    start_ok();
+    enable_fault_line(false);
+    if (p->pin_read != NULL) {
+        say("fault pin idle level %lu (expected 0)", (unsigned long)p->pin_read(p->ctx, L9963E_PIN_FAULT), 0u);
+    }
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_diag_fault_line(&h, &ok));
+    TEST_ASSERT_TRUE_MESSAGE(ok, "forced fault of the top device not seen at the MCU, or not released");
+}
+
+/* matrix: heartbeat (DS 4.3.2): the PWM of device 1 arrives at the MCU fault input */
+static void test_hil_heartbeat_arrives_at_the_mcu(void)
+{
+#if defined(HIL_SIMULATOR) && HIL_SIMULATOR
+    TEST_IGNORE_MESSAGE("the simulator has no heartbeat PWM");
+#else
+    const l9963e_port_t *p = hil_port();
+    uint32_t edges = 0u;
+    uint32_t high = 0u;
+    uint32_t n;
+    bool last;
+    l9963e_faults_t f;
+    if (p->pin_read == NULL) {
+        TEST_IGNORE_MESSAGE("no FAULT pin");
+    }
+    start_ok();
+    enable_fault_line(true);
+    wait_ms(50u);
+    last = p->pin_read(p->ctx, L9963E_PIN_FAULT);
+    for (n = 0u; n < 2000u; n++) { /* 2000 x 25 us = 50 ms = about 12 periods of 4 ms */
+        const bool lvl = p->pin_read(p->ctx, L9963E_PIN_FAULT);
+        if (lvl && !last) {
+            edges++;
+        }
+        if (lvl) {
+            high++;
+        }
+        last = lvl;
+        if (p->delay_us != NULL) {
+            p->delay_us(p->ctx, 25u);
+        }
+    }
+    say("heartbeat: %lu rising edges, high in %lu of 2000 samples", (unsigned long)edges, (unsigned long)high);
+    TEST_ASSERT_UINT32_WITHIN_MESSAGE(4u, 12u, edges, "no 4 ms heartbeat at the MCU fault input");
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_diag_clear(&h, 0u));
+    wait_ms(20u);
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_diag_read(&h, 1u, &f));
+    TEST_ASSERT_FALSE_MESSAGE(f.heartbeat_fault, "device 1 reports a heartbeat fault from device 2");
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_chain_sleep(&h)); /* DS 4.3.2 sequence: heartbeat off first */
+#endif
+}
+
 int hil_run(void);
 int hil_run(void)
 {
@@ -366,5 +432,7 @@ int hil_run(void)
     RUN_TEST(test_hil_comm_timeout_puts_chain_to_sleep);
     RUN_TEST(test_hil_timed_balancing_stops_by_itself);
     RUN_TEST(test_hil_silent_balancing_continues_in_sleep);
+    RUN_TEST(test_hil_fault_line_force_reaches_the_mcu);
+    RUN_TEST(test_hil_heartbeat_arrives_at_the_mcu);
     return UNITY_END();
 }
