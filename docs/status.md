@@ -155,9 +155,21 @@ Zweiter Durchgang, kein hoher Befund. Umgesetzt:
 | R5 Errata-Text zur Zeitbasis | korrigiert |
 | R6 `int` ≥ 32 Bit | wird beim Build geprüft und ist dokumentiert |
 
+## Erster Prüfstand (2026-11-17, Master V6 + 2 Slaves)
+
+Alle 14 HIL-Tests bestanden (Details: HW-Spalte in [test-matrix.md](test-matrix.md)). Kein einziger
+Kommunikationsfehler über die ganze Laufzeit; der Rolling Counter wird gespiegelt. Gefunden und
+behoben:
+
+| Fund | Ursache | Fix |
+|---|---|---|
+| Timed Balancing endete nach 4 s statt 8 s | `l9963e_bal_set_time` rechnete im Raster der Konfiguration (512 s), das Device lief per `bal_set_mode(dev)` auf 4 s | `273cc43`: Raster des Device aus dem Shadow von BAL_2 |
+| Silent Balancing abgelehnt (`ERR_STATE`) | `l9963e_bal_set_silent` prüfte nur den Modus der Konfiguration | `c4ffa49`: Modus des Device |
+| Silent-Balancing-Test erwartete ONGOING nach dem Wecken | DS 4.1.5: jedes Weck-Frame beendet Silent Balancing | `50140d8`: Test + Simulator nach DS |
+| Fault-Eingang am Master invertiert | Optokoppler auf Master V6 | AMS-Port invertiert (`L9963Port.cpp`), Library unverändert |
+
 ## Nächste Schritte
 
-1. Hardware-Tests am Prüfstand mit dem AMS (`USE_L9963E_LIB true`): zuerst die HW-Prüfpunkte aus
-   `ams-master/docs/l9963e-lib.md` (TXEN-Setup am Oszilloskop, Rolling Counter, Inter-Frame-Abstand),
-   dann die HIL-Tests (LV-Menü `4`) und die Testmatrix.
-2. Echte Traces der Hardware als Regressionstests unter `test/traces/` ablegen.
+1. Oszilloskop: TXEN → NCS ≥ 1,4 µs, Inter-Frame-Abstand slow/fast, Bitrate; Stromaufnahme im Sleep.
+2. Dual Access Ring über den zweiten L9963T (ISOSPI2, DSPI 7) – eigenes Paket.
+3. Echte Traces der Hardware als Regressionstests unter `test/traces/` ablegen.
