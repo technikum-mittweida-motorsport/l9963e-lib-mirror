@@ -38,6 +38,20 @@ static uint16_t regs_to_cell_mask(uint32_t r14_7, uint32_t r6_1)
     return m;
 }
 
+/* Balancing mode and timer resolution of one device: l9963e_bal_set_mode() may set them per
+ * device, so the shadow copy of BAL_2 decides; the configuration only for dev 0 or when the
+ * shadow is unknown. */
+static void dev_bal_mode(const l9963e_t *h, uint8_t dev, l9963e_bal_mode_t *mode, bool *fine)
+{
+    uint32_t bal2 = 0u;
+    *mode = h->cfg.balancing.mode;
+    *fine = h->cfg.balancing.timer_fine;
+    if ((dev != 0u) && l9963e_shadow_get(h, dev, L9963E_REG_BAL_2, &bal2)) {
+        *mode = (l9963e_bal_mode_t)L9963E_FIELD_GET(bal2, L9963E_BAL_2_BALMODE);
+        *fine = L9963E_FIELD_GET(bal2, L9963E_BAL_2_TIMEDBALACC) != 0u;
+    }
+}
+
 l9963e_status_t l9963e_bal_set_mode(l9963e_t *h, uint8_t dev, l9963e_bal_mode_t mode, bool fine)
 {
     const uint32_t mask = L9963E_BAL_2_BALMODE_MSK | L9963E_BAL_2_TIMEDBALACC_MSK;
@@ -84,10 +98,13 @@ static uint8_t thr_pos(uint8_t cell)
 l9963e_status_t l9963e_bal_set_time(l9963e_t *h, uint8_t dev, uint8_t cell, uint32_t seconds)
 {
     uint32_t code;
+    l9963e_bal_mode_t mode;
+    bool fine;
     if ((h == NULL) || (cell < 1u) || (cell > L9963E_CELLS)) {
         return L9963E_ERR_PARAM;
     }
-    code = l9963e_conv_bal_time_code(seconds, h->cfg.balancing.timer_fine);
+    dev_bal_mode(h, dev, &mode, &fine); /* the step (4 s / 512 s) the device really uses */
+    code = l9963e_conv_bal_time_code(seconds, fine);
     return l9963e_reg_update(h, dev, thr_reg(cell), 0x7Fu << thr_pos(cell), code << thr_pos(cell));
 }
 
@@ -139,13 +156,9 @@ l9963e_status_t l9963e_bal_set_silent(l9963e_t *h, uint8_t dev, bool enable)
         return L9963E_ERR_PARAM;
     }
     if (enable) {
-        /* the mode of this device: l9963e_bal_set_mode() may have set it per device, so the
-         * shadow copy of BAL_2 decides; the configuration only when the shadow is unknown */
-        uint32_t bal2 = 0u;
-        l9963e_bal_mode_t mode = h->cfg.balancing.mode;
-        if ((dev != 0u) && l9963e_shadow_get(h, dev, L9963E_REG_BAL_2, &bal2)) {
-            mode = (l9963e_bal_mode_t)L9963E_FIELD_GET(bal2, L9963E_BAL_2_BALMODE);
-        }
+        l9963e_bal_mode_t mode;
+        bool fine;
+        dev_bal_mode(h, dev, &mode, &fine);
         if (mode != L9963E_BAL_TIMED) {
             return l9963e_fail(h, L9963E_ERR_STATE, dev, L9963E_REG_BAL_1); /* DS 4.7.4 */
         }

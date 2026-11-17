@@ -84,6 +84,26 @@ static void test_silent_balancing_follows_the_mode_of_the_device(void)
     TEST_ASSERT_EQUAL(L9963E_ERR_STATE, l9963e_bal_set_silent(&g_h, 2u, true)); /* still manual */
 }
 
+/* found on the bench 2026-11-17: coarse resolution configured, fine set for one device:
+ * 8 s became code 1 (512 s step) and the device balanced 1 x 4 s */
+static void test_balancing_time_uses_the_resolution_of_the_device(void)
+{
+    ready_chain(1);
+    g_cfg.balancing.timer_fine = false;
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_config_update(&g_h, &g_cfg));
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_mode(&g_h, 1u, L9963E_BAL_TIMED, true));
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_time(&g_h, 1u, 1u, 8u));
+    TEST_ASSERT_EQUAL_HEX32(2u, reg(1u, L9963E_REG_BAL_8) & 0x7Fu); /* 8 s / 4 s = code 2 */
+    /* no frames for seconds: keep the device awake (otherwise the communication timeout ends it) */
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_set_comm_timeout(&g_h, L9963E_COMM_TIMEOUT_2048MS, true));
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_set_cells(&g_h, 1u, 0x1u));
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_start(&g_h, 1u));
+    l9963e_sim_advance(&g_sim, 6000000u);
+    TEST_ASSERT_TRUE_MESSAGE(g_sim.dev[0].bal_running, "8 s programmed, over after 6 s");
+    l9963e_sim_advance(&g_sim, 3000000u);
+    TEST_ASSERT_FALSE(g_sim.dev[0].bal_running);
+}
+
 /* DS 4.7.4: with slp_bal_conf, timed balancing continues while the device sleeps */
 static void test_silent_balancing_survives_sleep(void)
 {
@@ -202,6 +222,7 @@ int main(void)
     RUN_TEST(test_timed_balancing_runs_to_end);
     RUN_TEST(test_silent_balancing_follows_the_mode_of_the_device);
     RUN_TEST(test_silent_balancing_survives_sleep);
+    RUN_TEST(test_balancing_time_uses_the_resolution_of_the_device);
     RUN_TEST(test_balancing_parameter_checks);
     RUN_TEST(test_gpio_modes_outputs_inputs);
     RUN_TEST(test_gpio_limits_and_faults);
