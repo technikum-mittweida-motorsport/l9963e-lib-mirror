@@ -484,11 +484,11 @@ static void test_config_update_keeps_a_disabled_rolling_counter_off(void)
 static void test_init_drives_txen_and_isofreq(void)
 {
     fx_setup(2, L9963E_PHY_L9963T, true, false);
-    g_sim.txen = false; /* left low by a previous handle */
-    g_sim.isofreq_pin = true;
+    g_sim.x[0].txen = false; /* left low by a previous handle */
+    g_sim.x[0].isofreq_pin = true;
     fx_init();
-    TEST_ASSERT_TRUE(g_sim.txen);
-    TEST_ASSERT_FALSE(g_sim.isofreq_pin);
+    TEST_ASSERT_TRUE(g_sim.x[0].txen);
+    TEST_ASSERT_FALSE(g_sim.x[0].isofreq_pin);
 }
 
 static void test_late_burst_frames_are_read_again(void)

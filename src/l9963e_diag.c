@@ -282,8 +282,8 @@ static l9963e_status_t fault_seen(l9963e_t *h, bool *seen)
 {
     uint32_t v = 0u;
     l9963e_status_t st = L9963E_OK;
-    if (h->port->pin_read != NULL) {
-        *seen = h->port->pin_read(h->port->ctx, L9963E_PIN_FAULT);
+    if (h->port_main->pin_read != NULL) { /* FAULT comes from the bottom device */
+        *seen = h->port_main->pin_read(h->port_main->ctx, L9963E_PIN_FAULT);
     } else {
         st = l9963e_reg_read(h, 1u, L9963E_REG_FAULTS1, &v);
         *seen = L9963E_FIELD_GET(v, L9963E_FAULTS1_FAULT_L_LINE_STATUS) != 0u;

@@ -50,7 +50,7 @@ static void test_start_with_31_devices_fast(void)
     fx_init();
     start_ok();
     check_addressed(31, L9963E_ISO_FAST);
-    TEST_ASSERT_TRUE(g_sim.isofreq_pin);
+    TEST_ASSERT_TRUE(g_sim.x[0].isofreq_pin);
 }
 
 static void test_start_is_non_blocking(void)
@@ -104,7 +104,7 @@ static void test_recovery_after_mcu_reset_with_fast_chain(void)
     fx_init();
     start_ok();
     /* "MCU reset": new handle, pins back to default, chain untouched */
-    g_sim.isofreq_pin = false;
+    g_sim.x[0].isofreq_pin = false;
     g_sim.inject_stale = 2u;
     fx_init();
     start_ok();

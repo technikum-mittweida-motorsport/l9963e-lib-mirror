@@ -51,6 +51,8 @@ typedef struct {
     uint32_t rolling;   /**< answers with a wrong rolling counter (stale/repeated answer) */
     uint32_t rc_disabled; /**< 1 = the devices never mirrored the rolling counter, the check
                                switched itself off (DS 4.11.24 vs. Table 31, errata E7) */
+    uint32_t ring_switches;  /**< dual ring: changes between the two transceivers */
+    uint32_t ring_failovers; /**< dual ring: routing changed after a failed transaction */
 } l9963e_stats_t;
 
 /** Details of the last failed operation. */
@@ -83,6 +85,15 @@ typedef struct {
     uint8_t addr;
 } l9963e_pending_t;
 
+/* link state that belongs to one L9963T (dual ring: one per transceiver) */
+typedef struct {
+    const l9963e_port_t *port;
+    l9963e_link_mode_t link_mode;
+    bool txen_level;
+    bool pin_pending;
+    uint32_t t_pin_us;
+} l9963e_xcvr_state_t;
+
 typedef struct {
     uint8_t step;
     uint8_t x;            /* device being addressed */
@@ -93,12 +104,34 @@ typedef struct {
 } l9963e_startup_t;
 /** @endcond */
 
+/** l9963e_ring_status_t::open_after when no open point was found. */
+#define L9963E_RING_NO_BREAK (0xFFu)
+
+/**
+ * @brief Result of a dual-ring check (l9963e_ring_check(), see l9963e_ring.h).
+ * Masks: bit n-1 = device n.
+ */
+typedef struct {
+    bool checked;          /**< a check ran since the ring was attached / the chain started */
+    bool intact;           /**< every device answers through the bottom AND the top transceiver reaches
+                                device n: one open cable can be survived */
+    uint32_t bottom_mask;  /**< devices that answered through the bottom transceiver */
+    uint32_t top_mask;     /**< devices that answered through the top transceiver (probed only as far
+                                as needed: device n when the bottom reaches everything) */
+    uint32_t route_top;    /**< devices the library now reaches through the top transceiver */
+    uint32_t lost_mask;    /**< devices reachable through neither transceiver */
+    /** Lowest open point: the cable above device open_after is open (0 = bottom transceiver to
+     *  device 1, n = device n to the top transceiver); L9963E_RING_NO_BREAK if none. */
+    uint8_t open_after;
+} l9963e_ring_status_t;
+
 /**
  * @brief Driver handle. Allocate it statically; all members are private -
  *        use the accessor functions.
  */
 typedef struct l9963e {
-    const l9963e_port_t *port;
+    const l9963e_port_t *port;    /* transceiver in use (dual ring: changes) */
+    const l9963e_port_t *port_main; /* port of l9963e_init(): lock, log, FAULT pin */
     l9963e_config_t cfg;
     l9963e_link_mode_t link_mode;
     l9963e_chain_state_t chain_state;
@@ -123,6 +156,14 @@ typedef struct l9963e {
     l9963e_stats_t stats;
     l9963e_error_info_t last_error;
     l9963e_startup_t su;
+    struct {
+        bool attached;              /* top transceiver attached (l9963e_ring_attach) */
+        uint8_t active;             /* 0 = bottom, 1 = top transceiver in use */
+        bool in_check;              /* l9963e_ring_check running: no automatic failover */
+        l9963e_xcvr_state_t other;  /* saved state of the transceiver not in use */
+        uint32_t route_top;         /* bit n-1: device n is reached through the top transceiver */
+        l9963e_ring_status_t status;
+    } ring;
 } l9963e_t;
 
 /** One queued operation of a transaction. @cond INTERNAL */

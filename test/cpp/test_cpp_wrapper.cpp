@@ -96,7 +96,7 @@ static void test_speed_switch_and_sleep(void)
     L9963E::Chain chain(*l9963e_sim_port(&sim), amsLikeConfig().isoSlow());
     TEST_ASSERT_EQUAL(L9963E_OK, chain.start());
     TEST_ASSERT_EQUAL(L9963E_OK, chain.setIsoFreq(L9963E::IsoFreq::Fast));
-    TEST_ASSERT_TRUE(sim.isofreq_pin);
+    TEST_ASSERT_TRUE(sim.x[0].isofreq_pin);
     uint32_t responding = 0u;
     TEST_ASSERT_EQUAL(L9963E_OK, chain.probe(responding));
     TEST_ASSERT_EQUAL_HEX32(0x7u, responding);
@@ -114,6 +114,27 @@ static void test_bad_port_is_reported(void)
     TEST_ASSERT_EQUAL(chain.initStatus(), chain.start());
 }
 
+static void test_dual_ring(void)
+{
+    l9963e_sim_ring_init(&sim, true, true);
+    L9963E::Chain chain(*l9963e_sim_port(&sim), amsLikeConfig().dualRing());
+    TEST_ASSERT_EQUAL(L9963E_OK, chain.ringAttach(*l9963e_sim_port_top(&sim)));
+    TEST_ASSERT_TRUE(chain.ringAttached());
+    TEST_ASSERT_EQUAL(L9963E_OK, chain.start());
+    TEST_ASSERT_TRUE(chain.ringStatus().intact);
+
+    sim.link_open = 1u << 1; /* cable between device 1 and 2 */
+    l9963e_ring_status_t rs;
+    TEST_ASSERT_EQUAL(L9963E_OK, chain.ringCheck(rs));
+    TEST_ASSERT_FALSE(rs.intact);
+    TEST_ASSERT_EQUAL_UINT8(1u, rs.open_after);
+    TEST_ASSERT_EQUAL_HEX32(0x6u, rs.route_top);
+    TEST_ASSERT_EQUAL(L9963E_OK, chain.convert());
+    l9963e_cells_t cells;
+    TEST_ASSERT_EQUAL(L9963E_OK, chain.device(3).readCells(cells));
+    TEST_ASSERT_TRUE(cells.ready != 0u);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -122,5 +143,6 @@ int main(void)
     RUN_TEST(test_fields_and_transactions);
     RUN_TEST(test_speed_switch_and_sleep);
     RUN_TEST(test_bad_port_is_reported);
+    RUN_TEST(test_dual_ring);
     return UNITY_END();
 }

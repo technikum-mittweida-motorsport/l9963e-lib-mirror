@@ -20,6 +20,7 @@
  *  - on-demand conversions, balancing FSM, coulomb counter, comm timeout
  *  - fault injection: corrupted / dropped answers, missing burst frames
  *  - checks: commands sent while an answer is still in flight (inter-frame violation)
+ *  - dual access ring: second L9963T at the top, answers in both directions, open cables (4.2.3)
  */
 #ifndef L9963E_SIM_H
 #define L9963E_SIM_H
@@ -74,14 +75,12 @@ typedef struct {
     bool valid;
 } l9963e_sim_answer_t;
 
-typedef struct l9963e_sim {
-    l9963e_port_t port;
-    uint32_t now_us;
-    uint32_t byte_time_us;    /* SPI byte duration, default 2 us */
-    uint8_t n_devices;
-    l9963e_sim_dev_t dev[L9963E_SIM_MAX_DEV];
+struct l9963e_sim;
 
-    /* L9963T */
+/** One L9963T in slave mode between an MCU SPI and the isoSPI chain. */
+typedef struct {
+    struct l9963e_sim *sim;
+    uint8_t side;                        /* 0 = bottom (ISOL of device 1), 1 = top (ISOH of device n, ring) */
     bool txen;
     bool isofreq_pin;
     bool txamp_pin;
@@ -92,6 +91,29 @@ typedef struct l9963e_sim {
     uint8_t rxq[L9963E_SIM_QUEUE][5];
     uint8_t rxq_head;
     uint8_t rxq_count;
+    uint8_t rxq_limit;                   /* frames the RX queue holds, more are dropped */
+    bool txen_prev, txen_pending;
+    uint32_t txen_change_us;
+    bool isofreq_prev, isofreq_pending;
+    uint32_t isofreq_change_us;
+    uint32_t frames;                     /* SPI frames exchanged through this transceiver */
+    uint32_t commands;                   /* valid command frames it transmitted */
+} l9963e_sim_xcvr_t;
+
+typedef struct l9963e_sim {
+    l9963e_port_t port;                  /* bottom transceiver (ctx = &x[0]) */
+    l9963e_port_t port_top;              /* top transceiver of a dual ring (ctx = &x[1]) */
+    uint32_t now_us;
+    uint32_t byte_time_us;    /* SPI byte duration, default 2 us */
+    uint8_t n_devices;
+    l9963e_sim_dev_t dev[L9963E_SIM_MAX_DEV];
+
+    /* L9963T transceivers: x[0] bottom, x[1] top (only with l9963e_sim_ring_init) */
+    l9963e_sim_xcvr_t x[2];
+    bool ring;                           /* top transceiver connected to ISOH of device n */
+    /** Open cables: bit k = cable between node k and node k+1, where node 0 is the bottom
+     *  transceiver, node 1..n the devices and node n+1 the top transceiver. */
+    uint32_t link_open;
     bool bcast_echo;                     /* L9963T PHY: devices echo broadcasts (default false) */
 
     /* direct SPI master unit */
@@ -117,10 +139,6 @@ typedef struct l9963e_sim {
     uint32_t pin_setup_ns;               /* default 1400 ns (TTXEN_DEGLITCH + RC filter) */
     uint32_t pin_setup_violations;       /* NCS came too early after a TXEN/ISOFREQ change */
     uint32_t bcast_while_waking;         /* broadcast writes that reached a unit before TWAKEUP */
-    bool txen_prev, txen_pending;
-    uint32_t txen_change_us;
-    bool isofreq_prev, isofreq_pending;
-    uint32_t isofreq_change_us;
     /* time base seen by the library */
     uint32_t time_res_us;                /* time_us() returns multiples of this (default 1) */
     uint32_t last_cmd_us;                /* real time at the end of the last transmitted command */
@@ -137,6 +155,19 @@ void l9963e_sim_init(l9963e_sim_t *s, uint8_t n, l9963e_phy_t phy, bool has_txen
 
 /** Port to pass to l9963e_init(). */
 const l9963e_port_t *l9963e_sim_port(l9963e_sim_t *s);
+
+/**
+ * @brief Add a second L9963T at the top of the chain (dual access ring, DS 6.11.3).
+ *
+ * Model of the ring (DS 4.2.3 "Dual access ring"): a device accepts commands on both
+ * ports and sends its answer in both directions; ISOH only works with isotx_en_h = 1.
+ * Frames that pass the whole chain land in the RX queue of the opposite transceiver.
+ * Break cables with l9963e_sim_t::link_open. Call after l9963e_sim_init() (L9963T PHY).
+ */
+void l9963e_sim_ring_init(l9963e_sim_t *s, bool has_txen, bool has_bne);
+
+/** Port of the top transceiver, for l9963e_ring_attach(). */
+const l9963e_port_t *l9963e_sim_port_top(l9963e_sim_t *s);
 
 /** Let virtual time pass (conversions finish, timeouts expire). */
 void l9963e_sim_advance(l9963e_sim_t *s, uint32_t us);
@@ -155,7 +186,8 @@ uint32_t *l9963e_sim_reg(l9963e_sim_t *s, uint8_t dev, uint8_t addr);
 
 /**
  * @brief Shortcut for link tests: all devices awake, addressed 1..n, ISOH enabled
- *        (except the top one) and running at @p f. Pins are set to match.
+ *        (except the top one, unless a ring is attached) and running at @p f.
+ *        Pins of both transceivers are set to match.
  */
 void l9963e_sim_force_addressed(l9963e_sim_t *s, l9963e_iso_freq_t f);
 

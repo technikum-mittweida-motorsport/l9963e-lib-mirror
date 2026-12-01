@@ -19,6 +19,7 @@ void l9963e_config_default(l9963e_config_t *cfg)
     cfg->chain.iso_freq = L9963E_ISO_SLOW;
     cfg->chain.iso_amplitude = 0u;
     cfg->chain.dual_ring = false;
+    cfg->chain.ring_failover = true;
     cfg->chain.lock_isofreq = false;
     cfg->chain.comm_timeout = L9963E_COMM_TIMEOUT_2048MS;
     cfg->chain.comm_timeout_disable = false;

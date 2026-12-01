@@ -50,6 +50,25 @@ void l9963e_log(const l9963e_t *h, l9963e_log_level_t lvl, const char *msg);
 /** Drive a pin if the port supports it. */
 void l9963e_pin(l9963e_t *h, l9963e_pin_t pin, bool level);
 
+/** Drive a pin on every transceiver that has it (both ends of a dual ring). */
+void l9963e_pin_all(l9963e_t *h, l9963e_pin_t pin, bool level);
+
+/** Dual ring: take transceiver @p path (0 = bottom, 1 = top) into use and drain its RX queue.
+ *  No effect without a ring or if it is already in use. */
+void l9963e_ring_use(l9963e_t *h, uint8_t path);
+
+/** Run a transaction through one transceiver, without routing or failover (lock held). */
+l9963e_status_t l9963e_txn_run_path_locked(l9963e_txn_t *t, uint8_t path);
+
+/** l9963e_ring_check() with the port lock already held. */
+l9963e_status_t l9963e_ring_check_locked(l9963e_t *h, l9963e_ring_status_t *status);
+
+/** Mask with the bits of devices 1..n set. */
+static inline uint32_t l9963e_all_mask(uint8_t n)
+{
+    return (n >= 32u) ? 0xFFFFFFFFu : ((1u << n) - 1u);
+}
+
 /** Bits of @p addr that must read back as written (RW minus command-like RW fields). */
 uint32_t l9963e_verify_mask(uint8_t addr);
 

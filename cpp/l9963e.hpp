@@ -53,7 +53,9 @@ public:
     Config &isoFast() { c_.chain.iso_freq = L9963E_ISO_FAST; return *this; }
     Config &isoSlow() { c_.chain.iso_freq = L9963E_ISO_SLOW; return *this; }
     Config &isoAmplitude(uint8_t level) { c_.chain.iso_amplitude = level; return *this; }
-    Config &dualRing(bool on = true) { c_.chain.dual_ring = on; return *this; }
+    /// dual ring (second L9963T at the top, Chain::ringAttach): top device keeps ISOH on;
+    /// @p failover: on a link error check the ring and reach cut-off devices from the top
+    Config &dualRing(bool on = true, bool failover = true) { c_.chain.dual_ring = on; c_.chain.ring_failover = failover; return *this; }
     Config &lockIsoFreq(bool on = true) { c_.chain.lock_isofreq = on; return *this; }
     Config &commTimeout(l9963e_comm_timeout_t t) { c_.chain.comm_timeout = t; c_.chain.comm_timeout_disable = false; return *this; }
     Config &noCommTimeout() { c_.chain.comm_timeout_disable = true; return *this; }
@@ -261,6 +263,16 @@ public:
     Status sleep() { return l9963e_chain_sleep(&h_); }
     Status softReset() { return l9963e_soft_reset(&h_, 0u, true); }
     Status probe(uint32_t &responding) { return l9963e_chain_probe(&h_, &responding); }
+
+    // --- dual ring (l9963e_ring.h) -------------------------------------------------------
+    /// attach the top transceiver (needs Config::dualRing()); before start()
+    Status ringAttach(const l9963e_port_t &top) { return init_ != L9963E_OK ? init_ : l9963e_ring_attach(&h_, &top); }
+    bool ringAttached() const { return l9963e_ring_attached(&h_); }
+    /// probe the ring from both ends and update the routing (cyclically, e.g. 1 Hz)
+    Status ringCheck(l9963e_ring_status_t &status) { return l9963e_ring_check(&h_, &status); }
+    Status ringCheck() { return l9963e_ring_check(&h_, nullptr); }
+    /// result of the last check (start-up, ringCheck() or automatic failover)
+    l9963e_ring_status_t ringStatus() const { return l9963e_ring_get_status(&h_); }
     /// write a changed configuration at run time
     Status update(const Config &cfg)
     {

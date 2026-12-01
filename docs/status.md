@@ -14,6 +14,7 @@ Stand: 2026-11-13. Plan: [plan.md](plan.md). Dieses Dokument wird bei jedem Meil
 | M5 | Diagnose, Selbsttests, Trimming, NVM | ✅ fertig |
 | M6 | C++-Wrapper, Einsteiger-Doku, Beispiele, Trace-Recorder, HIL-Tests | ✅ fertig |
 | M7 | AMS-Migration (Submodul, SPC58-Port, `BMS63EN_lib.cpp`, Feature-Flag) | ✅ umgesetzt (AMS-Branch `feat/l9963e-lib`, Flag standardmäßig aus) |
+| M8 | Dual Access Ring: zweiter L9963T oben, Routing pro Device, automatisches Failover ([ring.md](ring.md)) | ✅ im Simulator (v0.10.0), Hardware offen |
 | HW | Hardware-Tests jeder Funktion | ⏳ nach M7, durch den User |
 
 ## Testergebnis (lokal, Windows/MinGW GCC 13)
@@ -21,8 +22,8 @@ Stand: 2026-11-13. Plan: [plan.md](plan.md). Dieses Dokument wird bei jedem Meil
 | Testart | Ergebnis |
 |---|---|
 | Unity Unit-Tests (`test/unit`) | 48 Tests, alle grün |
-| Unity Simulator-Tests (`test/sim`) | 82 Tests, alle grün (inkl. Trace-Replay und Review-Befunde) |
-| C++-Wrapper (`test/cpp`) | 5 Tests, alle grün (`-std=c++11 -fno-exceptions -fno-rtti`) |
+| Unity Simulator-Tests (`test/sim`) | 101 Tests, alle grün (inkl. Trace-Replay, Review-Befunde und 13 Dual-Ring-Tests, Stand 2026-12-01) |
+| C++-Wrapper (`test/cpp`) | 6 Tests, alle grün (`-std=c++11 -fno-exceptions -fno-rtti`) |
 | HIL-Tests gegen den Simulator (`test/hil`) | 8 Tests, alle grün |
 | Linux (WSL Ubuntu) mit ASan/UBSan | alle Tests grün, Beispiele bauen |
 | Python-Referenzmodell + Hypothesis (`test/py`) | 11 Property-Tests (je bis 5000 Fälle), alle grün |

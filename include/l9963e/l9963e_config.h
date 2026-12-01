@@ -136,7 +136,9 @@ typedef struct {
         uint8_t n_devices;                  /**< L9963E devices in the chain, 1..L9963E_MAX_DEVICES */
         l9963e_iso_freq_t iso_freq;         /**< link speed after addressing (addressing always runs slow) */
         uint8_t iso_amplitude;              /**< out_res_tx_iso 0..3 (DS Table 18), also drives TXAMP pin if >= 2 */
-        bool dual_ring;                     /**< true: top device keeps its ISOH port enabled */
+        bool dual_ring;                     /**< true: top device keeps its ISOH port enabled (ring, l9963e_ring.h) */
+        bool ring_failover;                 /**< dual ring: on a failed transaction check the ring and
+                                                 reach cut-off devices through the top transceiver */
         bool lock_isofreq;                  /**< write-protect iso_freq_sel/isotx_en_h after init (no speed change later!) */
         l9963e_comm_timeout_t comm_timeout; /**< sleep after this time without communication */
         bool comm_timeout_disable;          /**< true: never sleep because of missing communication */

@@ -78,8 +78,8 @@ l9963e_status_t l9963e_fail(l9963e_t *h, l9963e_status_t st, uint8_t dev, uint8_
 
 void l9963e_log(const l9963e_t *h, l9963e_log_level_t lvl, const char *msg)
 {
-    if ((h->port != NULL) && (h->port->log != NULL)) {
-        h->port->log(h->port->ctx, lvl, msg);
+    if ((h->port_main != NULL) && (h->port_main->log != NULL)) {
+        h->port_main->log(h->port_main->ctx, lvl, msg);
     }
 }
 
@@ -93,17 +93,49 @@ void l9963e_pin(l9963e_t *h, l9963e_pin_t pin, bool level)
     }
 }
 
+static bool port_has_pin(const l9963e_port_t *p, l9963e_pin_t pin)
+{
+    switch (pin) {
+    case L9963E_PIN_TXEN:
+        return p->caps.has_txen;
+    case L9963E_PIN_ISOFREQ:
+        return p->caps.has_isofreq;
+    case L9963E_PIN_TXAMP:
+        return p->caps.has_txamp;
+    case L9963E_PIN_DIS:
+        return p->caps.has_dis;
+    default:
+        return false;
+    }
+}
+
+void l9963e_pin_all(l9963e_t *h, l9963e_pin_t pin, bool level)
+{
+    if (port_has_pin(h->port, pin)) {
+        l9963e_pin(h, pin, level);
+    }
+    if (h->ring.attached) {
+        const l9963e_port_t *o = h->ring.other.port;
+        if (port_has_pin(o, pin) && (o->pin_write != NULL)) {
+            o->pin_write(o->ctx, pin, level);
+            h->ring.other.t_pin_us = o->time_us(o->ctx);
+            h->ring.other.pin_pending = true;
+        }
+    }
+}
+
+/* the lock of the port given to l9963e_init() protects both transceivers of a ring */
 void l9963e_lock(l9963e_t *h)
 {
-    if (h->port->lock != NULL) {
-        h->port->lock(h->port->ctx);
+    if (h->port_main->lock != NULL) {
+        h->port_main->lock(h->port_main->ctx);
     }
 }
 
 void l9963e_unlock(l9963e_t *h)
 {
-    if (h->port->unlock != NULL) {
-        h->port->unlock(h->port->ctx);
+    if (h->port_main->unlock != NULL) {
+        h->port_main->unlock(h->port_main->ctx);
     }
 }
 
@@ -184,7 +216,9 @@ l9963e_status_t l9963e_init(l9963e_t *h, const l9963e_port_t *port, const l9963e
     }
     (void)memset(h, 0, sizeof(*h));
     h->port = port;
+    h->port_main = port;
     h->cfg = *cfg;
+    h->ring.status.open_after = L9963E_RING_NO_BREAK;
     h->link_mode = (port->caps.has_bne && port->caps.has_txen) ? L9963E_LINK_BNE : L9963E_LINK_PIPELINED;
     h->chain_state = L9963E_CHAIN_OFF;
     apply_timing(h, L9963E_ISO_SLOW); /* addressing always starts slow (DS 4.1.2.2) */
@@ -231,9 +265,7 @@ l9963e_link_mode_t l9963e_link_mode(const l9963e_t *h)
 
 void l9963e_link_set_freq(l9963e_t *h, l9963e_iso_freq_t freq)
 {
-    if (h->port->caps.has_isofreq) {
-        l9963e_pin(h, L9963E_PIN_ISOFREQ, freq == L9963E_ISO_FAST);
-    }
+    l9963e_pin_all(h, L9963E_PIN_ISOFREQ, freq == L9963E_ISO_FAST); /* both ends of a ring */
     /* gap_after_last_us keeps the old value for the frame already sent */
     apply_timing(h, freq);
 }
@@ -316,6 +348,7 @@ l9963e_status_t l9963e_link_send_raw(l9963e_t *h, const uint8_t frame[L9963E_FRA
     uint8_t rx[L9963E_FRAME_LEN];
     l9963e_status_t st;
     l9963e_lock(h);
+    l9963e_ring_use(h, 0u); /* wake-up pulses of the start-up come from the bottom */
     st = send_cmd(h, frame, rx);
     h->pending.valid = false; /* whatever comes back is not of interest */
     l9963e_unlock(h);
@@ -623,7 +656,8 @@ static l9963e_status_t first_failure(const l9963e_txn_t *t, uint8_t *idx)
     return L9963E_OK;
 }
 
-l9963e_status_t l9963e_txn_run_locked(l9963e_txn_t *t)
+/* one transaction through the transceiver in use, with retries */
+static l9963e_status_t run_path(l9963e_txn_t *t)
 {
     l9963e_t *h = t->h;
     uint8_t attempt;
@@ -667,6 +701,148 @@ l9963e_status_t l9963e_txn_run_locked(l9963e_txn_t *t)
         }
     }
     return L9963E_OK;
+}
+
+/* ---- dual ring: routing and failover ------------------------------------------ */
+
+/* errors that an open cable (or a dead transceiver) produces */
+static bool link_failure(l9963e_status_t st)
+{
+    return (st == L9963E_ERR_TIMEOUT) || (st == L9963E_ERR_CRC) || (st == L9963E_ERR_ECHO) ||
+           (st == L9963E_ERR_SPECIAL) || (st == L9963E_ERR_BURST) || (st == L9963E_ERR_PORT);
+}
+
+static bool failover_allowed(const l9963e_t *h)
+{
+    return h->ring.attached && h->cfg.chain.ring_failover && !h->ring.in_check &&
+           (h->chain_state == L9963E_CHAIN_READY);
+}
+
+/* transceiver that reaches device dev (0 = bottom, 1 = top) */
+static uint8_t dev_path(const l9963e_t *h, uint8_t dev)
+{
+    return ((dev != L9963E_DEV_BROADCAST) && ((h->ring.route_top & L9963E_DEVBIT(dev)) != 0u)) ? 1u : 0u;
+}
+
+void l9963e_ring_use(l9963e_t *h, uint8_t path)
+{
+    l9963e_xcvr_state_t cur;
+    if (!h->ring.attached || (path == h->ring.active)) {
+        return;
+    }
+    /* answers still on their way (the copy of the last answer travels the other way round) */
+    if (h->any_cmd) {
+        l9963e_wait_since(h, h->t_last_cmd_us, h->timing.inter_frame_us);
+    }
+    cur.port = h->port;
+    cur.link_mode = h->link_mode;
+    cur.txen_level = h->txen_level;
+    cur.pin_pending = h->pin_pending;
+    cur.t_pin_us = h->t_pin_us;
+    h->port = h->ring.other.port;
+    h->link_mode = h->ring.other.link_mode;
+    h->txen_level = h->ring.other.txen_level;
+    h->pin_pending = h->ring.other.pin_pending;
+    h->t_pin_us = h->ring.other.t_pin_us;
+    h->ring.other = cur;
+    h->ring.active = path;
+    h->pending.valid = false;
+    h->stats.ring_switches++;
+    /* with a closed ring this transceiver also received the frames sent by the other one
+     * (they pass the whole chain) and the second copy of every answer: drain its queue */
+    if (l9963e_link_resync(h) == L9963E_ERR_TIMEOUT) {
+        (void)l9963e_link_resync(h);
+    }
+}
+
+l9963e_status_t l9963e_txn_run_path_locked(l9963e_txn_t *t, uint8_t path)
+{
+    l9963e_ring_use(t->h, path);
+    return run_path(t);
+}
+
+/* devices on both sides of an open cable: one sub-transaction per transceiver,
+ * broadcasts on both (keeps the order of the operations of each side) */
+static l9963e_status_t run_split(l9963e_txn_t *t)
+{
+    l9963e_t *h = t->h;
+    l9963e_txn_t sub;
+    uint8_t idx[L9963E_TXN_MAX_OPS];
+    uint8_t path;
+    uint8_t i;
+    l9963e_status_t st = L9963E_OK;
+
+    for (path = 0u; path < 2u; path++) {
+        l9963e_status_t pst;
+        l9963e_txn_begin(h, &sub);
+        for (i = 0u; i < t->n; i++) {
+            if ((t->ops[i].dev == L9963E_DEV_BROADCAST) || (dev_path(h, t->ops[i].dev) == path)) {
+                sub.ops[sub.n] = t->ops[i];
+                idx[sub.n] = i;
+                sub.n++;
+            }
+        }
+        pst = l9963e_txn_run_path_locked(&sub, path);
+        for (i = 0u; i < sub.n; i++) {
+            l9963e_txn_op_t *op = &t->ops[idx[i]];
+            /* a broadcast is good only if it worked on both ends */
+            if ((path == 0u) || (op->dev != L9963E_DEV_BROADCAST) || (sub.ops[i].st != L9963E_OK)) {
+                op->st = sub.ops[i].st;
+            }
+        }
+        if (st == L9963E_OK) {
+            st = pst;
+        }
+    }
+    return st;
+}
+
+static l9963e_status_t run_routed(l9963e_txn_t *t)
+{
+    l9963e_t *h = t->h;
+    const uint32_t all = l9963e_all_mask(h->cfg.chain.n_devices);
+    uint8_t need = 0u; /* bit 0: bottom, bit 1: top transceiver */
+    uint8_t i;
+
+    for (i = 0u; i < t->n; i++) {
+        if (t->ops[i].dev == L9963E_DEV_BROADCAST) {
+            if ((h->ring.route_top & all) != all) {
+                need |= 1u;
+            }
+            if (h->ring.route_top != 0u) {
+                need |= 2u;
+            }
+        } else {
+            need |= (uint8_t)(1u << dev_path(h, t->ops[i].dev));
+        }
+    }
+    if (need == 3u) {
+        return run_split(t);
+    }
+    return l9963e_txn_run_path_locked(t, (need == 2u) ? 1u : 0u);
+}
+
+l9963e_status_t l9963e_txn_run_locked(l9963e_txn_t *t)
+{
+    l9963e_t *h = t->h;
+    l9963e_status_t st;
+
+    if (!h->ring.attached || t->overflow) {
+        return run_path(t);
+    }
+    st = run_routed(t);
+    if (link_failure(st) && failover_allowed(h)) {
+        const uint32_t before = h->ring.route_top;
+        (void)l9963e_ring_check_locked(h, NULL);
+        if (h->ring.route_top != before) {
+            h->stats.ring_failovers++;
+            l9963e_log(h, L9963E_LOG_WARN,
+                       (h->ring.route_top != 0u) ? "l9963e: ring open, devices above the break via the top transceiver"
+                                                 : "l9963e: ring closed again, all devices via the bottom transceiver");
+            st = run_routed(t);
+        }
+    }
+    return st;
 }
 
 l9963e_status_t l9963e_txn_run(l9963e_txn_t *t)
@@ -840,17 +1016,11 @@ static l9963e_status_t burst_once(l9963e_t *h, uint8_t dev, uint8_t cmd, uint32_
     return L9963E_OK;
 }
 
-l9963e_status_t l9963e_burst_read(l9963e_t *h, uint8_t dev, uint8_t cmd, uint32_t *frames)
+static l9963e_status_t burst_attempts(l9963e_t *h, uint8_t dev, uint8_t cmd, uint32_t *frames, uint8_t n)
 {
-    const uint8_t n = l9963e_burst_frame_count(cmd);
     uint8_t attempt;
     l9963e_status_t st = L9963E_ERR_PARAM;
-
-    if ((h == NULL) || (frames == NULL) || (n == 0u) || (dev == 0u) || !l9963e_dev_ok(h, dev, false)) {
-        return L9963E_ERR_PARAM;
-    }
-    l9963e_lock(h);
-    h->stats.txn++;
+    l9963e_ring_use(h, dev_path(h, dev));
     for (attempt = 0u; attempt <= h->cfg.timing.retries; attempt++) {
         if (attempt > 0u) {
             h->stats.retries++;
@@ -859,6 +1029,29 @@ l9963e_status_t l9963e_burst_read(l9963e_t *h, uint8_t dev, uint8_t cmd, uint32_
         st = burst_once(h, dev, cmd, frames, n);
         if (st == L9963E_OK) {
             break;
+        }
+    }
+    return st;
+}
+
+l9963e_status_t l9963e_burst_read(l9963e_t *h, uint8_t dev, uint8_t cmd, uint32_t *frames)
+{
+    const uint8_t n = l9963e_burst_frame_count(cmd);
+    l9963e_status_t st;
+
+    if ((h == NULL) || (frames == NULL) || (n == 0u) || (dev == 0u) || !l9963e_dev_ok(h, dev, false)) {
+        return L9963E_ERR_PARAM;
+    }
+    l9963e_lock(h);
+    h->stats.txn++;
+    st = burst_attempts(h, dev, cmd, frames, n);
+    if (link_failure(st) && failover_allowed(h)) {
+        const uint32_t before = h->ring.route_top;
+        (void)l9963e_ring_check_locked(h, NULL);
+        if (h->ring.route_top != before) {
+            h->stats.ring_failovers++;
+            l9963e_log(h, L9963E_LOG_WARN, "l9963e: ring open, burst repeated through the other transceiver");
+            st = burst_attempts(h, dev, cmd, frames, n);
         }
     }
     l9963e_unlock(h);

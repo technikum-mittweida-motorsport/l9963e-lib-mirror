@@ -92,46 +92,55 @@ static void build_frame(uint8_t out[5], bool pa, bool burst, uint8_t dev, uint8_
     l9963e_frame_encode(&f, out);
 }
 
-static void queue_answer(l9963e_sim_t *s, const uint8_t frame[5], uint32_t ready, l9963e_iso_freq_t f)
+/* a frame on its way to transceiver x; fault injection only hits the answers the
+ * library waits for (primary = sent towards the transceiver that issued the command) */
+static void queue_answer(l9963e_sim_t *s, l9963e_sim_xcvr_t *x, const uint8_t frame[5], uint32_t ready,
+                         l9963e_iso_freq_t f, bool primary)
 {
     uint8_t i;
-    if (s->inject_drop > 0u) {
+    if (primary && (s->inject_drop > 0u)) {
         s->inject_drop--;
         return;
     }
     for (i = 0u; i < L9963E_SIM_QUEUE; i++) {
-        if (!s->inflight[i].valid) {
-            (void)memcpy(s->inflight[i].frame, frame, 5);
-            if (s->inject_corrupt > 0u) {
+        if (!x->inflight[i].valid) {
+            (void)memcpy(x->inflight[i].frame, frame, 5);
+            if (primary && (s->inject_corrupt > 0u)) {
                 s->inject_corrupt--;
-                s->inflight[i].frame[2] ^= 0x10u;
+                x->inflight[i].frame[2] ^= 0x10u;
             }
-            s->inflight[i].ready_us = ready;
-            s->inflight[i].freq = f;
-            s->inflight[i].valid = true;
+            x->inflight[i].ready_us = ready;
+            x->inflight[i].freq = f;
+            x->inflight[i].valid = true;
             return;
         }
     }
 }
 
-static void rxq_push(l9963e_sim_t *s, const uint8_t frame[5])
+static void rxq_push(l9963e_sim_xcvr_t *x, const uint8_t frame[5])
 {
-    if (s->rxq_count < L9963E_SIM_QUEUE) {
-        const uint8_t idx = (uint8_t)((s->rxq_head + s->rxq_count) % L9963E_SIM_QUEUE);
-        (void)memcpy(s->rxq[idx], frame, 5);
-        s->rxq_count++;
+    if (x->rxq_count < x->rxq_limit) {
+        const uint8_t idx = (uint8_t)((x->rxq_head + x->rxq_count) % L9963E_SIM_QUEUE);
+        (void)memcpy(x->rxq[idx], frame, 5);
+        x->rxq_count++;
     }
 }
 
-static bool rxq_pop(l9963e_sim_t *s, uint8_t out[5])
+static bool rxq_pop(l9963e_sim_xcvr_t *x, uint8_t out[5])
 {
-    if (s->rxq_count == 0u) {
+    if (x->rxq_count == 0u) {
         return false;
     }
-    (void)memcpy(out, s->rxq[s->rxq_head], 5);
-    s->rxq_head = (uint8_t)((s->rxq_head + 1u) % L9963E_SIM_QUEUE);
-    s->rxq_count--;
+    (void)memcpy(out, x->rxq[x->rxq_head], 5);
+    x->rxq_head = (uint8_t)((x->rxq_head + 1u) % L9963E_SIM_QUEUE);
+    x->rxq_count--;
     return true;
+}
+
+/* can a frame cross cable k (node k <-> node k+1; node 0 = bottom L9963T, n+1 = top L9963T)? */
+static bool link_ok(const l9963e_sim_t *s, uint8_t k)
+{
+    return ((s->link_open >> k) & 1u) == 0u;
 }
 
 /* ---- device behaviour ----------------------------------------------------- */
@@ -236,26 +245,31 @@ static void dev_update(l9963e_sim_t *s, l9963e_sim_dev_t *d)
 static void sim_update(l9963e_sim_t *s)
 {
     uint8_t i;
+    uint8_t k;
     for (i = 0u; i < s->n_devices; i++) {
         dev_update(s, &s->dev[i]);
     }
-    for (i = 0u; i < L9963E_SIM_QUEUE; i++) {
-        l9963e_sim_answer_t *a = &s->inflight[i];
-        if (a->valid && ((int32_t)(s->now_us - a->ready_us) >= 0)) {
-            const l9963e_iso_freq_t rx_freq = (s->port.caps.phy == L9963E_PHY_L9963T) ? s->rx_freq : a->freq;
-            if (a->freq == rx_freq) {
-                rxq_push(s, a->frame);
+    for (k = 0u; k < 2u; k++) {
+        l9963e_sim_xcvr_t *x = &s->x[k];
+        const bool l9963t = (k == 1u) || (s->port.caps.phy == L9963E_PHY_L9963T);
+        for (i = 0u; i < L9963E_SIM_QUEUE; i++) {
+            l9963e_sim_answer_t *a = &x->inflight[i];
+            if (a->valid && ((int32_t)(s->now_us - a->ready_us) >= 0)) {
+                const l9963e_iso_freq_t rx_freq = l9963t ? x->rx_freq : a->freq;
+                if (a->freq == rx_freq) {
+                    rxq_push(x, a->frame);
+                }
+                a->valid = false;
             }
-            a->valid = false;
         }
     }
 }
 
-static bool in_flight(const l9963e_sim_t *s)
+static bool in_flight(const l9963e_sim_xcvr_t *x)
 {
     uint8_t i;
     for (i = 0u; i < L9963E_SIM_QUEUE; i++) {
-        if (s->inflight[i].valid) {
+        if (x->inflight[i].valid) {
             return true;
         }
     }
@@ -494,11 +508,37 @@ static uint8_t burst_payload(l9963e_sim_t *s, l9963e_sim_dev_t *d, uint8_t cmd, 
     return 0u;
 }
 
-/* one command frame travels up the chain */
-static void process_command(l9963e_sim_t *s, const uint8_t frame[5], l9963e_iso_freq_t freq)
+/* An answer of the device at chain position pos (1..n): DS 4.2.3 "generates answers in both
+ * directions" - down to the bottom transceiver and, in a ring, up to the top one. */
+static void send_answer(l9963e_sim_t *s, uint8_t side, uint8_t pos, const uint8_t frame[5], uint32_t extra_us,
+                        l9963e_iso_freq_t f)
+{
+    uint8_t k;
+    bool down = true;
+    bool up = s->ring;
+    for (k = 0u; k < pos; k++) {
+        down = down && link_ok(s, k);
+    }
+    for (k = pos; k <= s->n_devices; k++) {
+        /* cable above device k intact and its port H (isotx_en_h) enabled */
+        up = up && link_ok(s, k) && (BIT(R(&s->dev[k - 1u], 0x01u), 12) != 0u);
+    }
+    if (down) {
+        queue_answer(s, &s->x[0], frame, s->now_us + latency_us(pos, f) + extra_us, f, side == 0u);
+    }
+    if (up) {
+        queue_answer(s, &s->x[1], frame, s->now_us + latency_us((uint8_t)(s->n_devices - pos + 1u), f) + extra_us, f,
+                     side == 1u);
+    }
+}
+
+/* one command frame enters the chain: from the bottom (side 0, travels up) or from the
+ * top transceiver of a ring (side 1, travels down) */
+static void process_command(l9963e_sim_t *s, const uint8_t frame[5], l9963e_iso_freq_t freq, uint8_t side)
 {
     l9963e_frame_fields_t f;
-    uint8_t j;
+    uint8_t step;
+    const uint8_t n = s->n_devices;
     const uint8_t rc = (uint8_t)(frame[1] & 1u);
 
     l9963e_frame_decode(frame, &f);
@@ -507,9 +547,17 @@ static void process_command(l9963e_sim_t *s, const uint8_t frame[5], l9963e_iso_
     if (f.dev == 0u) {
         s->broadcasts++;
     }
-    for (j = 0u; j < s->n_devices; j++) {
+    for (step = 0u; step < n; step++) {
+        const uint8_t j = (side == 0u) ? step : (uint8_t)(n - 1u - step); /* device index */
+        const uint8_t cable = (side == 0u) ? j : (uint8_t)(j + 1u);         /* cable crossed to reach it */
         l9963e_sim_dev_t *d = &s->dev[j];
         const bool fwd = BIT(R(d, 0x01u), 12) != 0u; /* isotx_en_h before processing */
+        if (!link_ok(s, cable)) {
+            return;
+        }
+        if ((side == 1u) && !fwd) {
+            return; /* port H disabled: the frame from above is not received */
+        }
         if (d->state == L9963E_SIM_SLEEP) {
             if (!d->waking) {
                 d->waking = true;
@@ -531,10 +579,10 @@ static void process_command(l9963e_sim_t *s, const uint8_t frame[5], l9963e_iso_
         d->frames_seen++;
         if ((f.dev == 0u) && f.rw_burst) {
             do_write(s, d, f.addr, f.data);
-            if ((j == 0u) && ((s->port.caps.phy == L9963E_PHY_DIRECT_SPI) || s->bcast_echo)) {
+            if ((side == 0u) && (j == 0u) && ((s->port.caps.phy == L9963E_PHY_DIRECT_SPI) || s->bcast_echo)) {
                 uint8_t ans[5];
                 build_frame(ans, true, true, 0u, f.addr, (uint8_t)(f.gsw & 3u), f.data);
-                queue_answer(s, ans, s->now_us + latency_us(1u, dev_freq(d)), dev_freq(d));
+                queue_answer(s, &s->x[0], ans, s->now_us + latency_us(1u, dev_freq(d)), dev_freq(d), true);
             }
         } else if ((d->state == L9963E_SIM_NORMAL) && (f.dev != 0u) && (f.dev == chip_id(d))) {
             const uint8_t gsw = (uint8_t)((d->gsw_fault ? 2u : 0u) | (s->rc_broken ? 0u : rc));
@@ -550,8 +598,8 @@ static void process_command(l9963e_sim_t *s, const uint8_t frame[5], l9963e_iso_
                     }
                     build_frame(ans, false, true, chip_id(d), (k == 0u) ? f.addr : (uint8_t)(0x60u | (k + 1u)), gsw,
                                 p[k]);
-                    queue_answer(s, ans, s->now_us + latency_us((uint8_t)(j + 1u), dev_freq(d)) +
-                                             (uint32_t)k * frame_time_us(dev_freq(d)), dev_freq(d));
+                    send_answer(s, side, (uint8_t)(j + 1u), ans, (uint32_t)k * frame_time_us(dev_freq(d)),
+                                dev_freq(d));
                 }
             } else {
                 uint8_t ans[5];
@@ -565,15 +613,23 @@ static void process_command(l9963e_sim_t *s, const uint8_t frame[5], l9963e_iso_
                 if (!f.rw_burst && (f.addr >= 1u) && (f.addr <= L9963E_REG_ADDR_MAX)) {
                     R(d, f.addr) &= ~l9963e_reg_access[f.addr].rlr_msk; /* clear on read */
                 }
-                queue_answer(s, ans, s->now_us + latency_us((uint8_t)(j + 1u), dev_freq(d)), dev_freq(d));
+                send_answer(s, side, (uint8_t)(j + 1u), ans, 0u, dev_freq(d));
             }
             return;
         } else {
             /* not addressed: pass on */
         }
-        if (!fwd) {
-            return;
+        if ((side == 0u) && !fwd) {
+            return; /* port H disabled: not forwarded upwards (port L always forwards) */
         }
+    }
+    /* the frame passed every device and leaves the chain at the far end */
+    if ((side == 0u) && s->ring && link_ok(s, n)) {
+        queue_answer(s, &s->x[1], frame, s->now_us + latency_us(n, freq), freq, false);
+    } else if ((side == 1u) && link_ok(s, 0u)) {
+        queue_answer(s, &s->x[0], frame, s->now_us + latency_us(n, freq), freq, false);
+    } else {
+        /* open end */
     }
 }
 
@@ -595,10 +651,12 @@ static bool latch_pin(l9963e_sim_t *s, bool level, bool prev, bool *pending, uin
 
 static l9963e_status_t sim_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_t len)
 {
-    l9963e_sim_t *s = (l9963e_sim_t *)ctx;
+    l9963e_sim_xcvr_t *x = (l9963e_sim_xcvr_t *)ctx;
+    l9963e_sim_t *s = x->sim;
+    const bool l9963t = (x->side == 1u) || (s->port.caps.phy == L9963E_PHY_L9963T);
     size_t off;
-    const bool txen = latch_pin(s, s->txen, s->txen_prev, &s->txen_pending, s->txen_change_us);
-    const bool isofreq = latch_pin(s, s->isofreq_pin, s->isofreq_prev, &s->isofreq_pending, s->isofreq_change_us);
+    const bool txen = latch_pin(s, x->txen, x->txen_prev, &x->txen_pending, x->txen_change_us);
+    const bool isofreq = latch_pin(s, x->isofreq_pin, x->isofreq_prev, &x->isofreq_pending, x->isofreq_change_us);
     static const uint8_t idle[5] = { 0xFFu, 0xFFu, 0xFFu, 0xFFu, 0xFFu };
     static const uint8_t busy[5] = { 0xC1u, 0xFCu, 0xFFu, 0xFCu, 0xDEu };
     static const uint8_t tmo[5] = { 0xC1u, 0xFCu, 0xFFu, 0xFCu, 0x87u };
@@ -612,35 +670,36 @@ static l9963e_status_t sim_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_
         /* L9963T Table 9: ISOFREQ is latched at NCS assertion; RX uses it at once,
          * TX only after the frame of this NCS window has been transmitted */
         const l9963e_iso_freq_t latched = isofreq ? L9963E_ISO_FAST : L9963E_ISO_SLOW;
-        if (s->port.caps.phy == L9963E_PHY_L9963T) {
-            s->rx_freq = latched;
+        if (l9963t) {
+            x->rx_freq = latched;
         }
         s->now_us += 5u * s->byte_time_us;
         sim_update(s);
-        while (s->inject_stale > 0u) {
+        while ((x->side == 0u) && (s->inject_stale > 0u)) {
             uint8_t st[5];
             s->inject_stale--;
             build_frame(st, false, false, 1u, 0x01u, 0u, 0x2000u);
-            rxq_push(s, st);
+            rxq_push(x, st);
         }
         s->frames++;
+        x->frames++;
         /* MISO */
-        if (!rxq_pop(s, &rx[off])) {
-            if (s->port.caps.phy == L9963E_PHY_L9963T) {
+        if (!rxq_pop(x, &rx[off])) {
+            if (l9963t) {
                 (void)memcpy(&rx[off], idle, 5);
             } else {
-                (void)memcpy(&rx[off], in_flight(s) ? busy : tmo, 5);
+                (void)memcpy(&rx[off], in_flight(x) ? busy : tmo, 5);
             }
         }
         /* MOSI */
         is_cmd = l9963e_frame_crc_ok(mosi) && ((mosi[0] & 0x80u) != 0u);
-        if ((s->port.caps.phy == L9963E_PHY_L9963T) && !txen) {
-            s->tx_freq = latched; /* nothing transmitted: TX takes the new rate at once */
+        if (l9963t && !txen) {
+            x->tx_freq = latched; /* nothing transmitted: TX takes the new rate at once */
             continue;
         }
         if (is_cmd) {
-            const l9963e_iso_freq_t f = (s->port.caps.phy == L9963E_PHY_L9963T) ? s->tx_freq : dev_freq(&s->dev[0]);
-            if (in_flight(s)) {
+            const l9963e_iso_freq_t f = l9963t ? x->tx_freq : dev_freq(&s->dev[0]);
+            if (in_flight(x)) {
                 s->gap_violations++;
             }
             {
@@ -652,10 +711,11 @@ static l9963e_status_t sim_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_
                 }
                 s->last_cmd_us = s->now_us;
             }
-            process_command(s, mosi, f);
+            x->commands++;
+            process_command(s, mosi, f, x->side);
         }
-        if (s->port.caps.phy == L9963E_PHY_L9963T) {
-            s->tx_freq = latched; /* L9963T 4.4 / Table 9 */
+        if (l9963t) {
+            x->tx_freq = latched; /* L9963T 4.4 / Table 9 */
         }
     }
     return L9963E_OK;
@@ -663,42 +723,43 @@ static l9963e_status_t sim_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_
 
 static uint32_t sim_time(void *ctx)
 {
-    l9963e_sim_t *s = (l9963e_sim_t *)ctx;
+    l9963e_sim_t *s = ((l9963e_sim_xcvr_t *)ctx)->sim;
     const uint32_t t = s->now_us++;
     return (s->time_res_us > 1u) ? ((t / s->time_res_us) * s->time_res_us) : t;
 }
 
 static void sim_delay(void *ctx, uint32_t us)
 {
-    l9963e_sim_t *s = (l9963e_sim_t *)ctx;
+    l9963e_sim_t *s = ((l9963e_sim_xcvr_t *)ctx)->sim;
     s->now_us += us;
 }
 
 static void sim_pin_write(void *ctx, l9963e_pin_t pin, bool level)
 {
-    l9963e_sim_t *s = (l9963e_sim_t *)ctx;
+    l9963e_sim_xcvr_t *x = (l9963e_sim_xcvr_t *)ctx;
+    l9963e_sim_t *s = x->sim;
     switch (pin) {
     case L9963E_PIN_TXEN:
-        if (level != s->txen) {
-            s->txen_prev = s->txen;
-            s->txen_pending = true;
-            s->txen_change_us = s->now_us;
+        if (level != x->txen) {
+            x->txen_prev = x->txen;
+            x->txen_pending = true;
+            x->txen_change_us = s->now_us;
         }
-        s->txen = level;
+        x->txen = level;
         break;
     case L9963E_PIN_ISOFREQ:
-        if (level != s->isofreq_pin) {
-            s->isofreq_prev = s->isofreq_pin;
-            s->isofreq_pending = true;
-            s->isofreq_change_us = s->now_us;
+        if (level != x->isofreq_pin) {
+            x->isofreq_prev = x->isofreq_pin;
+            x->isofreq_pending = true;
+            x->isofreq_change_us = s->now_us;
         }
-        s->isofreq_pin = level;
+        x->isofreq_pin = level;
         break;
     case L9963E_PIN_TXAMP:
-        s->txamp_pin = level;
+        x->txamp_pin = level;
         break;
     case L9963E_PIN_DIS:
-        s->dis_pin = level;
+        x->dis_pin = level;
         break;
     default:
         break;
@@ -707,12 +768,13 @@ static void sim_pin_write(void *ctx, l9963e_pin_t pin, bool level)
 
 static bool sim_pin_read(void *ctx, l9963e_pin_t pin)
 {
-    l9963e_sim_t *s = (l9963e_sim_t *)ctx;
+    l9963e_sim_xcvr_t *x = (l9963e_sim_xcvr_t *)ctx;
+    l9963e_sim_t *s = x->sim;
     sim_update(s);
     if (pin == L9963E_PIN_BNE) {
-        return s->rxq_count > 0u;
+        return x->rxq_count > 0u;
     }
-    if (pin == L9963E_PIN_FAULT) {
+    if ((pin == L9963E_PIN_FAULT) && (x->side == 0u)) {
         uint8_t k;
         for (k = 0u; k < s->n_devices; k++) {
             if (BIT(s->dev[k].reg[0x01u], 0) != 0u) {
@@ -726,6 +788,35 @@ static bool sim_pin_read(void *ctx, l9963e_pin_t pin)
 
 /* ---- public ------------------------------------------------------------------ */
 
+static void xcvr_init(l9963e_sim_t *s, uint8_t side)
+{
+    l9963e_sim_xcvr_t *x = &s->x[side];
+    x->sim = s;
+    x->side = side;
+    x->txen = true;
+    x->txen_prev = true;
+    x->tx_freq = L9963E_ISO_SLOW;
+    x->rx_freq = L9963E_ISO_SLOW;
+    x->rxq_limit = (side == 0u) ? (uint8_t)L9963E_SIM_QUEUE : 20u; /* top: L9963T MAX_RX_QUEUE_FRAME_NUMBER */
+}
+
+static void port_fill(l9963e_sim_t *s, l9963e_port_t *p, uint8_t side, l9963e_phy_t phy, bool has_txen, bool has_bne)
+{
+    p->ctx = &s->x[side];
+    p->spi_xfer = sim_xfer;
+    p->time_us = sim_time;
+    p->delay_us = sim_delay;
+    p->pin_write = sim_pin_write;
+    p->pin_read = sim_pin_read;
+    p->caps.phy = phy;
+    p->caps.has_txen = has_txen && (phy == L9963E_PHY_L9963T);
+    p->caps.has_bne = has_bne && (phy == L9963E_PHY_L9963T);
+    p->caps.has_isofreq = (phy == L9963E_PHY_L9963T);
+    p->caps.has_txamp = (phy == L9963E_PHY_L9963T);
+    p->caps.has_dis = (phy == L9963E_PHY_L9963T);
+    p->caps.hw_inter_frame = false;
+}
+
 void l9963e_sim_init(l9963e_sim_t *s, uint8_t n, l9963e_phy_t phy, bool has_txen, bool has_bne)
 {
     uint8_t i;
@@ -733,13 +824,11 @@ void l9963e_sim_init(l9963e_sim_t *s, uint8_t n, l9963e_phy_t phy, bool has_txen
     (void)memset(s, 0, sizeof(*s));
     s->n_devices = n;
     s->byte_time_us = 2u;
-    s->txen = true;
-    s->txen_prev = true;
+    xcvr_init(s, 0u);
+    xcvr_init(s, 1u);
     s->pin_setup_ns = 1400u;
     s->time_res_us = 1u;
     s->min_cmd_gap_us = 0xFFFFFFFFu;
-    s->tx_freq = L9963E_ISO_SLOW;
-    s->rx_freq = L9963E_ISO_SLOW;
     s->inject_burst_drop_index = 0xFFu;
     for (i = 0u; i < n; i++) {
         reset_regs(&s->dev[i]);
@@ -753,25 +842,24 @@ void l9963e_sim_init(l9963e_sim_t *s, uint8_t n, l9963e_phy_t phy, bool has_txen
             s->dev[i].gpio_code[c] = (uint16_t)(2450000u / 89u);
         }
     }
-    s->port.ctx = s;
-    s->port.spi_xfer = sim_xfer;
-    s->port.time_us = sim_time;
-    s->port.delay_us = sim_delay;
-    s->port.pin_write = sim_pin_write;
-    s->port.pin_read = sim_pin_read;
-    s->port.caps.phy = phy;
-    s->port.caps.has_txen = has_txen && (phy == L9963E_PHY_L9963T);
-    s->port.caps.has_bne = has_bne && (phy == L9963E_PHY_L9963T);
-    s->port.caps.has_isofreq = (phy == L9963E_PHY_L9963T);
-    s->port.caps.has_txamp = (phy == L9963E_PHY_L9963T);
-    s->port.caps.has_dis = (phy == L9963E_PHY_L9963T);
-    s->port.caps.hw_inter_frame = false;
+    port_fill(s, &s->port, 0u, phy, has_txen, has_bne);
     s->now_us = 1000u;
+}
+
+void l9963e_sim_ring_init(l9963e_sim_t *s, bool has_txen, bool has_bne)
+{
+    s->ring = true;
+    port_fill(s, &s->port_top, 1u, L9963E_PHY_L9963T, has_txen, has_bne);
 }
 
 const l9963e_port_t *l9963e_sim_port(l9963e_sim_t *s)
 {
     return &s->port;
+}
+
+const l9963e_port_t *l9963e_sim_port_top(l9963e_sim_t *s)
+{
+    return &s->port_top;
 }
 
 void l9963e_sim_advance(l9963e_sim_t *s, uint32_t us)
@@ -809,19 +897,24 @@ void l9963e_sim_force_addressed(l9963e_sim_t *s, l9963e_iso_freq_t f)
     uint8_t i;
     for (i = 0u; i < s->n_devices; i++) {
         l9963e_sim_dev_t *d = &s->dev[i];
+        const bool top = ((uint32_t)(i + 1u) == s->n_devices);
         uint32_t v = R(d, 0x01u) & ~(0x3E000u | 0x1000u | 0x300u | 0x2u);
         v |= ((uint32_t)(i + 1u) << 13) | ((uint32_t)f << 8);
-        v |= ((uint32_t)(i + 1u) < s->n_devices) ? 0x1000u : 0x2u; /* isotx_en_h / Farthest_Unit */
+        v |= (!top || s->ring) ? 0x1000u : 0u; /* isotx_en_h */
+        v |= top ? 0x2u : 0u;                   /* Farthest_Unit */
         R(d, 0x01u) = v;
         d->state = L9963E_SIM_NORMAL;
         d->waking = false;
         d->last_rx_us = s->now_us;
     }
-    s->isofreq_pin = (f == L9963E_ISO_FAST);
-    s->isofreq_prev = s->isofreq_pin;
-    s->isofreq_pending = false;
-    s->tx_freq = f;
-    s->rx_freq = f;
+    for (i = 0u; i < 2u; i++) {
+        l9963e_sim_xcvr_t *x = &s->x[i];
+        x->isofreq_pin = (f == L9963E_ISO_FAST);
+        x->isofreq_prev = x->isofreq_pin;
+        x->isofreq_pending = false;
+        x->tx_freq = f;
+        x->rx_freq = f;
+    }
 }
 
 void l9963e_sim_power_cycle(l9963e_sim_t *s)
@@ -834,6 +927,8 @@ void l9963e_sim_power_cycle(l9963e_sim_t *s)
         s->dev[i].converting = false;
         s->dev[i].bal_running = false;
     }
-    s->rxq_count = 0u;
-    (void)memset(s->inflight, 0, sizeof(s->inflight));
+    for (i = 0u; i < 2u; i++) {
+        s->x[i].rxq_count = 0u;
+        (void)memset(s->x[i].inflight, 0, sizeof(s->x[i].inflight));
+    }
 }

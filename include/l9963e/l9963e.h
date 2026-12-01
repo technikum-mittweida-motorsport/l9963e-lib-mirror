@@ -32,6 +32,7 @@
 #include "l9963e_config.h"
 #include "l9963e_core.h"
 #include "l9963e_chain.h"
+#include "l9963e_ring.h"
 #include "l9963e_meas.h"
 #include "l9963e_bal.h"
 #include "l9963e_gpio.h"

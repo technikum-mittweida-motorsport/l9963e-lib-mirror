@@ -30,7 +30,8 @@ In C++ the same struct is filled by `L9963E::Config` (`cfg.devices(10).isoFast()
 | `n_devices` | 1 | L9963E in the chain, 1..`L9963E_MAX_DEVICES` |
 | `iso_freq` | `L9963E_ISO_SLOW` | link speed after the start-up (addressing always runs slow). `FAST` needs the ISOFREQ pin. |
 | `iso_amplitude` | 0 | `out_res_tx_iso` 0..3 (isoSPI transmit strength, DS Table 18) |
-| `dual_ring` | false | true: the top device keeps its upper port on (ring topology) |
+| `dual_ring` | false | true: the top device keeps its upper port on (ring topology, second L9963T at the top: [ring.md](ring.md)) |
+| `ring_failover` | true | dual ring: a transaction that fails with a link error checks the ring and is repeated through the other end ([ring.md](ring.md)) |
 | `lock_isofreq` | false | write-protect the speed after start-up. Then `l9963e_set_iso_freq()` is refused. |
 | `comm_timeout` | 2048 ms | a device goes to sleep after this time without a frame (32/256/1024/2048 ms) |
 | `comm_timeout_disable` | false | never sleep because of silence (not recommended: a crashed MCU leaves the chain awake) |

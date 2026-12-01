@@ -7,6 +7,7 @@
 #include "l9963e_internal.h"
 #include "l9963e/l9963e_chain.h"
 #include "l9963e/l9963e_conv.h"
+#include "l9963e/l9963e_ring.h"
 
 enum {
     SU_BEGIN = 0,
@@ -409,11 +410,35 @@ l9963e_status_t l9963e_fsm_status(l9963e_t *h, uint8_t dev, l9963e_fsm_t *state,
 
 l9963e_status_t l9963e_keepalive(l9963e_t *h)
 {
-    uint32_t v;
+    l9963e_txn_t t;
+    uint32_t v[2];
+    uint8_t d;
     if (h == NULL) {
         return L9963E_ERR_PARAM;
     }
-    return l9963e_reg_read(h, h->cfg.chain.n_devices, L9963E_REG_DEV_GEN_CFG, &v);
+    l9963e_txn_begin(h, &t);
+    if (h->ring.attached && (h->ring.route_top != 0u)) {
+        /* open ring: the highest device of the bottom part and the lowest of the top part,
+         * each frame passes every unit on its side */
+        uint8_t hi_bottom = 0u;
+        uint8_t lo_top = 0u;
+        for (d = 1u; d <= h->cfg.chain.n_devices; d++) {
+            if ((h->ring.route_top & L9963E_DEVBIT(d)) == 0u) {
+                hi_bottom = d;
+            } else if (lo_top == 0u) {
+                lo_top = d;
+            } else {
+                /* further top devices */
+            }
+        }
+        if (hi_bottom != 0u) {
+            l9963e_txn_read(&t, hi_bottom, L9963E_REG_DEV_GEN_CFG, &v[0]);
+        }
+        l9963e_txn_read(&t, lo_top, L9963E_REG_DEV_GEN_CFG, &v[1]);
+    } else {
+        l9963e_txn_read(&t, h->cfg.chain.n_devices, L9963E_REG_DEV_GEN_CFG, &v[0]);
+    }
+    return l9963e_txn_run(&t);
 }
 
 l9963e_status_t l9963e_set_comm_timeout(l9963e_t *h, l9963e_comm_timeout_t timeout, bool disable)
@@ -445,12 +470,8 @@ static l9963e_status_t switch_freq(l9963e_t *h, l9963e_iso_freq_t f)
 
     /* 1. L9963T pins first (L9963T 4.4): the next frame still leaves at the old
      *    speed, the answers already come back at the new one */
-    if (h->port->caps.has_isofreq) {
-        l9963e_pin(h, L9963E_PIN_ISOFREQ, f == L9963E_ISO_FAST);
-    }
-    if (h->port->caps.has_txamp) {
-        l9963e_pin(h, L9963E_PIN_TXAMP, h->cfg.chain.iso_amplitude >= 2u);
-    }
+    l9963e_pin_all(h, L9963E_PIN_ISOFREQ, f == L9963E_ISO_FAST);
+    l9963e_pin_all(h, L9963E_PIN_TXAMP, h->cfg.chain.iso_amplitude >= 2u);
     /* 2. all devices switch at once (broadcast, sent with the OLD timing) */
     l9963e_txn_begin(h, &t);
     l9963e_txn_write(&t, 0u, L9963E_REG_DEV_GEN_CFG, devgen_broadcast(h, f));
@@ -576,6 +597,14 @@ l9963e_status_t l9963e_chain_start(l9963e_t *h)
     h->su.t_start_us = h->port->time_us(h->port->ctx);
     h->responding_mask = 0u;
     h->last_error.status = L9963E_OK;
+    if (h->ring.attached) {
+        /* addressing works from the bottom only; the ring is checked at the end */
+        l9963e_lock(h);
+        l9963e_ring_use(h, 0u);
+        l9963e_unlock(h);
+        h->ring.route_top = 0u;
+        h->ring.status.checked = false;
+    }
     return L9963E_OK;
 }
 
@@ -648,6 +677,13 @@ static l9963e_status_t su_finalize(l9963e_t *h)
     if (st != L9963E_OK) {
         return su_fail(h, st);
     }
+    if (h->ring.attached) {
+        l9963e_ring_status_t rs;
+        (void)l9963e_ring_check(h, &rs);
+        if (!rs.intact) {
+            l9963e_log(h, L9963E_LOG_WARN, "l9963e: dual ring is open (no redundancy), see l9963e_ring_get_status()");
+        }
+    }
     l9963e_log(h, L9963E_LOG_INFO, "l9963e: chain ready");
     return L9963E_OK;
 }
@@ -672,34 +708,43 @@ l9963e_status_t l9963e_chain_poll(l9963e_t *h)
     switch (h->su.step) {
     case SU_BEGIN:
         l9963e_shadow_invalidate(h);
-        if (h->port->caps.has_dis) {
-            l9963e_pin(h, L9963E_PIN_DIS, false); /* transceiver enabled */
-        }
-        if (h->port->caps.has_txamp) {
-            l9963e_pin(h, L9963E_PIN_TXAMP, false);
-        }
+        l9963e_pin_all(h, L9963E_PIN_DIS, false); /* transceiver(s) enabled */
+        l9963e_pin_all(h, L9963E_PIN_TXAMP, false);
         h->su.step = SU_PROBE;
         st = L9963E_ERR_BUSY;
         break;
-    case SU_PROBE:
-        if (l9963e_chain_probe(h, &responding) == L9963E_OK) {
-            const uint32_t all = (h->cfg.chain.n_devices >= 32u) ? 0xFFFFFFFFu
-                                                                   : ((1u << h->cfg.chain.n_devices) - 1u);
+    case SU_PROBE: {
+        const uint32_t all = l9963e_all_mask(h->cfg.chain.n_devices);
+        st = l9963e_chain_probe(h, &responding);
+        if (h->ring.attached && (responding != all)) {
+            /* awake chain with an open ring: the devices above the break answer at the top */
+            l9963e_ring_status_t rs;
+            (void)l9963e_ring_check(h, &rs);
+            responding = rs.bottom_mask | rs.top_mask;
+            if (responding != 0u) {
+                st = L9963E_OK;
+            }
+        }
+        if (st == L9963E_OK) {
             if (!h->cfg.chain.reset_on_init && (responding == all)) {
                 h->responding_mask = responding;
                 h->su.step = SU_FINALIZE; /* keep the running chain, just reconfigure */
             } else {
+                /* broadcast; with an open ring it goes out at both ends (routing of the check) */
                 (void)l9963e_soft_reset(h, 0u, true);
+                h->ring.route_top = 0u;
                 h->chain_state = L9963E_CHAIN_STARTING;
                 h->su.t_mark_us = h->port->time_us(h->port->ctx);
                 h->su.step = SU_RESET_WAIT;
             }
         } else {
+            h->ring.route_top = 0u;
             l9963e_link_set_freq(h, L9963E_ISO_SLOW);
             h->su.step = SU_WAKE;
         }
         st = L9963E_ERR_BUSY;
         break;
+    }
     case SU_RESET_WAIT:
         /* after SW_RST + GO2SLP the units restart slow (iso_freq_sel is cleared) */
         if (l9963e_passed(h, h->su.t_mark_us, h->cfg.timing.wakeup_us)) { /* TWAKEUP, DS 4.1.4 */

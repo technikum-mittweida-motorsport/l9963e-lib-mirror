@@ -19,6 +19,7 @@ reference model, fuzzing); hardware tests per function are tracked in
 | Configuration | per-device structs, partly hard-coded | one struct in physical units, validated, written by broadcast and read back |
 | Errors | `void` functions | every call returns `l9963e_status_t` |
 | Endianness | – | no C bit-fields, built warning-free for big-endian PowerPC (GCC 4.9.4) |
+| Dual access ring | – | second L9963T at the top, per-device routing, automatic failover on an open cable |
 | Tests | – | Unity + simulator, C++ wrapper tests, Python/Hypothesis model, fuzzing, MISRA, mutation testing |
 
 ## Quick start
@@ -53,6 +54,7 @@ Without hardware: `make example` runs this against the simulator. Step by step:
 | [configuration.md](docs/configuration.md) | every configuration field with unit and default |
 | [timing.md](docs/timing.md) | frames, inter-frame delay, answer strategies, bursts, speed change |
 | [diagnostics.md](docs/diagnostics.md) | status codes, counters, faults, self tests, NVM |
+| [ring.md](docs/ring.md) | dual access ring: second L9963T at the top, failover on an open cable |
 | [migration-from-st.md](docs/migration-from-st.md) | replacing the ST AutoDevKit driver |
 | [registers.md](docs/registers.md) | register reference (generated) |
 | [errata.md](docs/errata.md) | datasheet inconsistencies, bugs found in other drivers |
@@ -86,7 +88,7 @@ On other MCUs depend on this repository directly and write the port yourself
 ([porting.md](docs/porting.md)):
 
 ```ini
-lib_deps = https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-lib.git#v0.9.1
+lib_deps = https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-lib.git#v0.10.0
 ; optional: compile-time options in the project's include/ (-I include: PlatformIO does not
 ; pass the project include/ to libraries)
 build_flags = -I include -DL9963E_USER_CFG_FILE=\"l9963e_user_cfg.h\"
@@ -134,6 +136,7 @@ from DS13636 Rev 12 and cross-checked against two independent register descripti
 | M5 | diagnostics, BIST, open-wire, NVM | done |
 | M6 | C++ wrapper, documentation, examples, trace recorder, HIL runner | done |
 | M7 | AMS migration (feature flag) | done, hardware tests pending |
+| M8 | dual access ring (second L9963T at the top, failover) | done in the simulator, hardware test pending |
 
 ## License
 
