@@ -12,6 +12,17 @@
 #define CC_SYNC_US (329u) /* TCYCLEADC_CUR = 328.25 us, DS Table 41 */
 
 static const uint32_t s_tcell_set_us[4] = { 0u, 175u, 350u, 700u };
+#define TBAL_OL_US (11000u)     /* TBAL_OL, balance open-load filter time */
+#define TCXOPEN_SET_US (700u)   /* TCxOPEN_SET, cell open settling time */
+
+/* DS 4.12: TROUTINEMAX = 4 TCYCLEADC + 5 TCYCLEADC_000 + 2 TBAL_OL + 2 TCxOPEN_SET, the longest
+ * conversion routine (all optional diagnostic steps). meas_wait never gives up before it: with a
+ * short filter, 3 x the plain data-ready time is shorter than a cell open-wire conversion. */
+static uint32_t routine_max_us(const l9963e_t *h)
+{
+    const uint32_t tc = l9963e_conv_data_ready_us((uint8_t)h->cfg.adc.filter_on_demand);
+    return (4u * tc) + (5u * l9963e_conv_data_ready_us(0u)) + (2u * TBAL_OL_US) + (2u * TCXOPEN_SET_US);
+}
 
 l9963e_status_t l9963e_meas_start(l9963e_t *h, uint8_t dev, const l9963e_conv_opts_t *opts)
 {
@@ -80,13 +91,19 @@ l9963e_status_t l9963e_meas_poll(l9963e_t *h, uint8_t dev, bool *busy)
 
 l9963e_status_t l9963e_meas_wait(l9963e_t *h, uint8_t dev)
 {
-    const uint32_t wait = l9963e_meas_wait_us(h);
+    uint32_t wait;
+    uint32_t limit;
     uint32_t t0;
     bool busy = true;
     l9963e_status_t st;
 
     if (h == NULL) {
         return L9963E_ERR_PARAM;
+    }
+    wait = l9963e_meas_wait_us(h);
+    limit = routine_max_us(h);
+    if (limit < (3u * wait)) {
+        limit = 3u * wait;
     }
     l9963e_delay(h, wait);
     t0 = h->port->time_us(h->port->ctx);
@@ -95,7 +112,7 @@ l9963e_status_t l9963e_meas_wait(l9963e_t *h, uint8_t dev)
         if ((st != L9963E_OK) || !busy) {
             return st;
         }
-        if (l9963e_passed(h, t0, 3u * wait)) {
+        if (l9963e_passed(h, t0, limit)) {
             return l9963e_fail(h, L9963E_ERR_TIMEOUT, dev, L9963E_REG_ADCV_CONV);
         }
         l9963e_delay(h, wait / 8u + 50u);

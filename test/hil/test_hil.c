@@ -178,8 +178,12 @@ static void test_hil_balancing_cell_1_of_device_1(void)
     TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_info(&h, 1u, &info));
     TEST_ASSERT_EQUAL(L9963E_BAL_ONGOING, info.state);
     TEST_ASSERT_EQUAL_HEX16(0x0001u, info.selected);
+    /* no frames while the operator looks: without this the chain falls asleep after the
+     * communication timeout (2 s) and balancing stops before anyone sees it */
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_set_comm_timeout(&h, h.cfg.chain.comm_timeout, true));
     seen = hil_confirm("look at the balancing LEDs / resistor of device 1",
                        "only cell 1 balances (LED on / resistor gets warm)");
+    TEST_ASSERT_EQUAL(L9963E_OK, l9963e_set_comm_timeout(&h, h.cfg.chain.comm_timeout, false));
     TEST_ASSERT_EQUAL(L9963E_OK, l9963e_bal_stop(&h, 1u));
     TEST_ASSERT_TRUE_MESSAGE(seen, "operator did not see balancing of cell 1 only");
 }
