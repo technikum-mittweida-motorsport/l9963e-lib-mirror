@@ -1,0 +1,26 @@
+{
+  "name": "l9963e-lib",
+  "version": "0.9.0",
+  "description": "Hardware-independent C99 driver for the ST L9963E battery monitor and the L9963T isoSPI transceiver, with a header-only C++11 wrapper. The MCU port (SPI, time, pins) is provided by the application or a port library such as l9963e-esp32.",
+  "keywords": ["l9963e", "l9963t", "bms", "battery", "isospi", "formula student"],
+  "license": "GPL-3.0-or-later",
+  "authors": [
+    { "name": "Moritz Kockert", "maintainer": true },
+    { "name": "Formula Student Team TMM (Technikum Mittweida Motorsport)" }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-lib.git"
+  },
+  "frameworks": "*",
+  "platforms": "*",
+  "headers": ["l9963e/l9963e.h", "l9963e/l9963e.hpp"],
+  "build": {
+    "srcDir": "src",
+    "includeDir": "include",
+    "srcFilter": ["+<*.c>"]
+  },
+  "export": {
+    "include": ["include", "src", "cpp", "docs", "README.md", "LICENSE", "LICENSE-TMM.md", "library.json", "l9963e_user_cfg.h.template"]
+  }
+}

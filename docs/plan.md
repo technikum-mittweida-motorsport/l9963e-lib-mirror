@@ -77,7 +77,7 @@ Das AMS (`ams-master`, SPC58EC, GCC 4.9.4 PowerPC VLE, gnu++11, Big Endian) spri
 ## Architektur
 
 ```
-l9963e-lib/                         (GitLab: software/utilities/l9963e-lib)
+l9963e-lib/                         (GitLab: software/accumulator-management-system/l9963e-lib)
   include/l9963e/
     l9963e.h            Umbrella: Handle, Init, API
     l9963e_config.h     Runtime-Konfiguration (eine Struct) + L9963E_CONFIG_DEFAULT

@@ -72,6 +72,27 @@ test/             unit, sim, cpp, py, fuzz, hil, traces
 docs/             documentation
 ```
 
+## PlatformIO
+
+The repository is a PlatformIO library (`library.json`; only `src/` and `include/` are compiled).
+For the ESP32 use the port library [l9963e-esp32](https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32),
+which pulls this library in and provides SPI, timer and pins:
+
+```ini
+lib_deps = https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32.git#v0.1.0
+```
+
+On other MCUs depend on this repository directly and write the port yourself
+([porting.md](docs/porting.md)):
+
+```ini
+lib_deps = https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-lib.git#v0.9.0
+build_flags = -DL9963E_USER_CFG_FILE=\"l9963e_user_cfg.h\"   ; optional, file in the project's include/
+```
+
+C++ wrapper: `#include "l9963e/l9963e.hpp"`. Ready-made ESP32 project:
+[l9963e-esp32-example](https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32-example).
+
 ## Build and test
 
 Requirements: GCC/G++ (or Clang), GNU make, Python 3.10+ for generators and model tests.
