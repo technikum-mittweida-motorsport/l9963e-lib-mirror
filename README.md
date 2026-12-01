@@ -87,7 +87,9 @@ On other MCUs depend on this repository directly and write the port yourself
 
 ```ini
 lib_deps = https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-lib.git#v0.9.0
-build_flags = -DL9963E_USER_CFG_FILE=\"l9963e_user_cfg.h\"   ; optional, file in the project's include/
+; optional: compile-time options in the project's include/ (-I include: PlatformIO does not
+; pass the project include/ to libraries)
+build_flags = -I include -DL9963E_USER_CFG_FILE=\"l9963e_user_cfg.h\"
 ```
 
 C++ wrapper: `#include "l9963e/l9963e.hpp"`. Ready-made ESP32 project:
