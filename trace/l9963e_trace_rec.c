@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport) */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /**
  * Trace recorder: a pass-through port that writes every event as one text line.
  * No stdio, no heap: usable on the target.

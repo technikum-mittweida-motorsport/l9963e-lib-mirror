@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport) */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /**
  * SPC5 port (SPC5Studio / AutoDevKit low-level drivers), reference implementation in C.
  *

@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport) */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /**
  * @file l9963e_sim.h
  * @brief Behavioural model of an L9963E daisy chain (+ L9963T) for host tests.

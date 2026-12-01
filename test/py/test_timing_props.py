@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport)
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Property-based comparison of the C timing model with equation (20) evaluated in floating point."""
 from __future__ import annotations
 

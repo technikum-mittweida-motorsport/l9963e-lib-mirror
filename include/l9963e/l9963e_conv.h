@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport) */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /**
  * @file l9963e_conv.h
  * @brief Conversion between register codes and physical values (integer only).

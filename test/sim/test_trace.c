@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport) */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /**
  * Trace record & replay: a recorded session must replay to the same frames and results,
  * and any deviation of the library must be reported.

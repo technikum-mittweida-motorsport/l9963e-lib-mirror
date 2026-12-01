@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport) */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /**
  * Linux port: /dev/spidevX.Y + CLOCK_MONOTONIC. For a Raspberry Pi or any Linux board with
  * an L9963T (or an L9963E with SPIEN = 1) on SPI.

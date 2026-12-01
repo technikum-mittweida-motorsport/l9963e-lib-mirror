@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport)
+# SPDX-License-Identifier: GPL-3.0-or-later
 """CRC6 of DS13636 Table 32: polynomial x^6 + x^4 + x^3 + 1, seed 0b111000, over frame bits 39..6."""
 
 POLY = 0b1011001  # x^6 + x^4 + x^3 + 1 (7 bit incl. x^6)

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport)
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Generate the L9963E register header, metadata table and register docs from registers.yaml.
 
 Outputs (all generated, never edit by hand):
@@ -71,6 +73,8 @@ def load():
 def gen_header(data, regs) -> str:
     o = []
     w = o.append
+    w("/* SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport) */")
+    w("/* SPDX-License-Identifier: GPL-3.0-or-later */")
     w(f"/* {HEADER_NOTE} */")
     w("/**")
     w(" * @file l9963e_regs.h")
@@ -124,6 +128,8 @@ def gen_header(data, regs) -> str:
 def gen_meta(data, regs) -> str:
     o = []
     w = o.append
+    w("/* SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport) */")
+    w("/* SPDX-License-Identifier: GPL-3.0-or-later */")
     w(f"/* {HEADER_NOTE} */")
     w('#include "l9963e/l9963e_regs_meta.h"')
     w('#include "l9963e/l9963e_regs.h"')

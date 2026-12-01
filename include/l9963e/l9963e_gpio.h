@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport) */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /**
  * @file l9963e_gpio.h
  * @brief GPIO3..GPIO9: mode, digital I/O, temperature limits and faults (DS §4.9).

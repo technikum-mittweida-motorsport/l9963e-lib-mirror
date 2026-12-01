@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport)
+# SPDX-License-Identifier: GPL-3.0-or-later
 """pytest fixtures: load the C library as a shared object through cffi (ABI mode).
 
 `make shared` builds build/l9963e.dll (Windows) or build/libl9963e.so (Linux).

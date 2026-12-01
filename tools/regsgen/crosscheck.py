@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport)
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Cross-check registers.yaml against independent register descriptions.
 
 Neither reference is redistributed with this library; pass their paths:

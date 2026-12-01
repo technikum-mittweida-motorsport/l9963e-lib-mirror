@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport) */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /**
  * Tests of the header-only C++11 wrapper (cpp/l9963e.hpp) against the simulator.
  * Built with -std=c++11 -fno-exceptions -fno-rtti (like an embedded target).

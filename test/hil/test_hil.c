@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport) */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /**
  * Hardware-in-the-loop tests: the same kind of checks as the simulator tests, but against a
  * real chain. Non-destructive (no NVM write). Steps that software cannot prove ask the

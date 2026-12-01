@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport) */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /**
  * HIL target implementation for the host: the "hardware" is the simulator and the
  * operator always answers yes. Keeps test_hil.c compiling and passing on every push.

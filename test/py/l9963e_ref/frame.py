@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport)
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Frame model of DS13636 §4.2.4 (Tables 19-30)."""
 from __future__ import annotations
 

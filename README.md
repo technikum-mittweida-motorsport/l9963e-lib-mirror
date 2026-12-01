@@ -112,6 +112,13 @@ from DS13636 Rev 12 and cross-checked against two independent register descripti
 | M6 | C++ wrapper, documentation, examples, trace recorder, HIL runner | done |
 | M7 | AMS migration (feature flag) | done, hardware tests pending |
 
-## Licence
+## License
 
-TBD by the TMM software team.
+GPL-3.0-or-later, see [LICENSE](LICENSE) and [LICENSE-TMM.md](LICENSE-TMM.md).
+Use it freely in your own car, bench or product; if you pass it on, do that under
+the GPL. Written by Moritz Kockert for Formula Student Team TMM; `LICENSE-TMM.md`
+requires keeping that attribution (GPLv3 section 7b) and grants one additional
+permission, the TMM Beer Tribute.
+
+The Unity test framework in `test/vendor/unity` is © Mike Karlesky, Mark VanderVoord
+and Greg Williams under the MIT License (`test/vendor/unity/LICENSE.txt`).

@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport) */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /**
  * Trace replay: a port that answers from a recorded trace and checks that the library
  * sends exactly the recorded frames and pin levels. Host only (uses snprintf).

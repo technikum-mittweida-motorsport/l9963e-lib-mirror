@@ -1,3 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport) */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /**
  * Unit tests: frame encoding/decoding, CRC6 and answer validation.
  * Expected values come from the independent Python model (golden_vectors.h)

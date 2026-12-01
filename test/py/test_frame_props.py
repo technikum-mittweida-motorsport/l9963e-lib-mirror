@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport)
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Property-based comparison of the C frame layer with the Python reference model."""
 from __future__ import annotations
 

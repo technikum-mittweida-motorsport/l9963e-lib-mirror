@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Formula Student Team TMM (Technikum Mittweida Motorsport)
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Extract the L9963E register map (DS13636, chapter 5, Table 72) into registers.yaml.
 
 This is a ONE-SHOT bootstrap tool. The committed source of truth is
