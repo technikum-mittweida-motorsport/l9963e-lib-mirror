@@ -138,6 +138,11 @@ from DS13636 Rev 12 and cross-checked against two independent register descripti
 | M7 | AMS migration (feature flag) | done, hardware tests pending |
 | M8 | dual access ring (second L9963T at the top, failover) | done in the simulator, hardware test pending |
 
+## Contributing
+
+Bug reports, hardware test reports and merge requests are welcome: see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 GPL-3.0-or-later, see [LICENSE](LICENSE) and [LICENSE-TMM.md](LICENSE-TMM.md).
