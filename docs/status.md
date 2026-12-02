@@ -32,8 +32,7 @@ Stand: 2026-11-13. Plan: [plan.md](plan.md). Dieses Dokument wird bei jedem Meil
 | Big-Endian-Build PowerPC GCC 4.9.4 (`make cross`) | ohne Warnung (`-Wall -Wextra -Werror -pedantic -Wconversion`), inkl. Trace-Recorder und C++-Wrapper (g++ 4.9) |
 | MISRA C:2012 (cppcheck) | läuft nur in der Linux-CI (lokales cppcheck von Strawberry ist defekt) |
 
-CI: `.gitlab-ci.yml` ohne Runner-Tags; der Gruppen-Runner `tets187` (Docker) übernimmt die Jobs,
-sobald er online ist. Bis dahin bleiben Pipelines auf „pending“.
+CI: `.gitlab-ci.yml` ohne Runner-Tags, läuft auf den Shared Runnern von gitlab.com.
 
 AMS-Seite (Branch `feat/l9963e-lib`): Firmware baut mit `USE_L9963E_LIB` an und aus warnungsfrei
 (PowerPC GCC 4.9.4); 11 GoogleTest-Fälle prüfen die AMS-Fassade `BMS63EN_lib.cpp` gegen den Simulator.

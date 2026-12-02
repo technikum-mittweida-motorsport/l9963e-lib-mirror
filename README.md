@@ -77,25 +77,25 @@ docs/             documentation
 ## PlatformIO
 
 The repository is a PlatformIO library (`library.json`; only `src/` and `include/` are compiled).
-For the ESP32 use the port library [l9963e-esp32](https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32),
+For the ESP32 use the port library [l9963e-esp32](https://gitlab.com/tm-motorsport/l9963e-esp32),
 which pulls this library in and provides SPI, timer and pins:
 
 ```ini
-lib_deps = https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32.git#v0.1.0
+lib_deps = https://gitlab.com/tm-motorsport/l9963e-esp32.git#v0.2.1
 ```
 
 On other MCUs depend on this repository directly and write the port yourself
 ([porting.md](docs/porting.md)):
 
 ```ini
-lib_deps = https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-lib.git#v0.10.0
+lib_deps = https://gitlab.com/tm-motorsport/l9963e-lib.git#v0.10.1
 ; optional: compile-time options in the project's include/ (-I include: PlatformIO does not
 ; pass the project include/ to libraries)
 build_flags = -I include -DL9963E_USER_CFG_FILE=\"l9963e_user_cfg.h\"
 ```
 
 C++ wrapper: `#include "l9963e/l9963e.hpp"`. Ready-made ESP32 project:
-[l9963e-esp32-example](https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32-example).
+[l9963e-esp32-example](https://gitlab.com/tm-motorsport/l9963e-esp32-example).
 
 ## Build and test
 
