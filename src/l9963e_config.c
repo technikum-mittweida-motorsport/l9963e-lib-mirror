@@ -107,9 +107,10 @@ static l9963e_status_t fail(l9963e_config_error_t *err, const char *field, const
 static uint8_t popcount16(uint16_t v)
 {
     uint8_t n = 0u;
-    while (v != 0u) {
-        n = (uint8_t)(n + (uint8_t)(v & 1u));
-        v = (uint16_t)(v >> 1);
+    uint16_t rest = v;
+    while (rest != 0u) {
+        n = (uint8_t)(n + (uint8_t)(rest & 1u));
+        rest = (uint16_t)(rest >> 1);
     }
     return n;
 }

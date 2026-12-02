@@ -11,7 +11,6 @@
 #define BIT(v, n) ((((uint32_t)(v)) >> (n)) & 1u)
 #define CC_SYNC_US (329u) /* TCYCLEADC_CUR = 328.25 us, DS Table 41 */
 
-static const uint32_t s_tcell_set_us[4] = { 0u, 175u, 350u, 700u };
 #define TBAL_OL_US (11000u)     /* TBAL_OL, balance open-load filter time */
 #define TCXOPEN_SET_US (700u)   /* TCxOPEN_SET, cell open settling time */
 
@@ -48,6 +47,7 @@ l9963e_status_t l9963e_meas_start(l9963e_t *h, uint8_t dev, const l9963e_conv_op
 
 uint32_t l9963e_meas_wait_us(const l9963e_t *h)
 {
+    static const uint32_t s_tcell_set_us[4] = { 0u, 175u, 350u, 700u };
     uint32_t t = l9963e_conv_data_ready_us((uint8_t)h->cfg.adc.filter_on_demand);
     if (h->cfg.current.coulomb_counter_enable) {
         t += CC_SYNC_US; /* DS 4.4 note: voltage start waits for the current sample */
@@ -95,7 +95,6 @@ l9963e_status_t l9963e_meas_wait(l9963e_t *h, uint8_t dev)
     uint32_t limit;
     uint32_t t0;
     bool busy = true;
-    l9963e_status_t st;
 
     if (h == NULL) {
         return L9963E_ERR_PARAM;
@@ -108,14 +107,14 @@ l9963e_status_t l9963e_meas_wait(l9963e_t *h, uint8_t dev)
     l9963e_delay(h, wait);
     t0 = h->port->time_us(h->port->ctx);
     for (;;) {
-        st = l9963e_meas_poll(h, dev, &busy);
+        const l9963e_status_t st = l9963e_meas_poll(h, dev, &busy);
         if ((st != L9963E_OK) || !busy) {
             return st;
         }
         if (l9963e_passed(h, t0, limit)) {
             return l9963e_fail(h, L9963E_ERR_TIMEOUT, dev, L9963E_REG_ADCV_CONV);
         }
-        l9963e_delay(h, wait / 8u + 50u);
+        l9963e_delay(h, (wait / 8u) + 50u);
     }
 }
 
@@ -192,7 +191,7 @@ void l9963e_decode_burst_7b(const l9963e_t *h, const uint32_t f[14], l9963e_aux_
     /* frame 14: GPIO3_UT at bit 17 down to GPIO9_UT at bit 11 */
     o->gpio_ut = 0u;
     for (g = 0u; g < L9963E_GPIOS; g++) {
-        o->gpio_ut |= (uint8_t)(BIT(f[13], 17u - g) << g);
+        o->gpio_ut |= (uint8_t)(BIT(f[13], 17u - (uint32_t)g) << g);
     }
     o->bal_on = BIT(f[13], 10) != 0u;
     o->eof_bal = BIT(f[13], 9) != 0u;

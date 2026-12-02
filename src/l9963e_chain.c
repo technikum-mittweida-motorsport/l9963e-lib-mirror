@@ -198,13 +198,13 @@ static void queue_config(l9963e_t *h, batch_t *t)
     v = 0u;
     for (i = 0u; i < L9963E_GPIOS; i++) {
         if ((c->gpio.pin[i].mode == L9963E_GPIO_DIGITAL_OUT) && c->gpio.pin[i].output_high) {
-            v |= 1u << (L9963E_GPOXON_AND_GPI93_GPO3ON_POS + i);
+            v |= (uint32_t)1u << ((uint32_t)L9963E_GPOXON_AND_GPI93_GPO3ON_POS + (uint32_t)i);
         }
     }
     batch_write(t, 0u, L9963E_REG_GPOXON_AND_GPI93, v);
     v = L9963E_FIELD_VAL(L9963E_GPIO9_3_CONF_GPIO7_WUP_EN, c->gpio.gpio7_wakeup ? 1u : 0u);
     for (i = 0u; i < L9963E_GPIOS; i++) {
-        v |= gpio_conf_code(c->gpio.pin[i].mode) << (L9963E_GPIO9_3_CONF_GPIO3_CONFIG_POS + 2u * i);
+        v |= gpio_conf_code(c->gpio.pin[i].mode) << ((uint32_t)L9963E_GPIO9_3_CONF_GPIO3_CONFIG_POS + (2u * (uint32_t)i));
     }
     batch_write(t, 0u, L9963E_REG_GPIO9_3_CONF, v);
     for (i = 0u; i < L9963E_GPIOS; i++) {
@@ -217,7 +217,7 @@ static void queue_config(l9963e_t *h, batch_t *t)
     v = c->safety.faultmask2_extra & l9963e_reg_access[L9963E_REG_FAULTMASK2].rw_msk;
     for (i = 0u; i < L9963E_GPIOS; i++) {
         if (c->gpio.pin[i].mask_fastchg_ot) {
-            v |= 1u << (L9963E_FAULTMASK2_GPIO3_FASTCHG_OT_MSK_POS + i);
+            v |= (uint32_t)1u << ((uint32_t)L9963E_FAULTMASK2_GPIO3_FASTCHG_OT_MSK_POS + (uint32_t)i);
         }
     }
     batch_write(t, 0u, L9963E_REG_FAULTMASK2, v);
@@ -232,7 +232,7 @@ static void queue_config(l9963e_t *h, batch_t *t)
     v |= L9963E_FIELD_VAL(L9963E_CSA_GPIO_MSK_OVC_NORM_MSK, c->current.ovc_normal_mask ? 1u : 0u);
     for (i = 0u; i < L9963E_GPIOS; i++) {
         if (c->gpio.pin[i].mask_ot_ut) {
-            v |= 1u << (L9963E_CSA_GPIO_MSK_GPIO3_OT_UT_MSK_POS + i);
+            v |= (uint32_t)1u << ((uint32_t)L9963E_CSA_GPIO_MSK_GPIO3_OT_UT_MSK_POS + (uint32_t)i);
         }
     }
     batch_write(t, 0u, L9963E_REG_CSA_GPIO_MSK, v);
@@ -320,13 +320,13 @@ static l9963e_status_t probe_at(l9963e_t *h, l9963e_iso_freq_t f, uint32_t *resp
     uint32_t v[L9963E_MAX_DEVICES];
     uint8_t d;
     const uint8_t retries = h->cfg.timing.retries;
-    l9963e_status_t st;
 
     l9963e_link_set_freq(h, f);
     (void)l9963e_link_resync(h);
     *responding = 0u;
     h->cfg.timing.retries = 0u;
     for (d = 1u; d <= h->cfg.chain.n_devices; d++) {
+        l9963e_status_t st;
         l9963e_txn_begin(h, &t);
         l9963e_txn_read(&t, d, L9963E_REG_DEV_GEN_CFG, &v[d - 1u]);
         st = l9963e_txn_run(&t);
@@ -344,6 +344,7 @@ l9963e_status_t l9963e_chain_probe(l9963e_t *h, uint32_t *responding)
 {
     l9963e_status_t st;
     uint32_t dummy;
+    uint32_t *resp = &dummy;
     l9963e_iso_freq_t first;
     l9963e_iso_freq_t second;
 
@@ -352,13 +353,13 @@ l9963e_status_t l9963e_chain_probe(l9963e_t *h, uint32_t *responding)
     }
     first = h->iso_freq;
     second = (first == L9963E_ISO_FAST) ? L9963E_ISO_SLOW : L9963E_ISO_FAST;
-    if (responding == NULL) {
-        responding = &dummy;
+    if (responding != NULL) {
+        resp = responding;
     }
-    st = probe_at(h, first, responding);
+    st = probe_at(h, first, resp);
     /* only an L9963T with ISOFREQ pin can change the MCU-side speed */
     if ((st != L9963E_OK) && h->port->caps.has_isofreq && (h->port->caps.phy == L9963E_PHY_L9963T)) {
-        st = probe_at(h, second, responding);
+        st = probe_at(h, second, resp);
     }
     if (st != L9963E_OK) {
         l9963e_link_set_freq(h, first);
@@ -412,7 +413,6 @@ l9963e_status_t l9963e_keepalive(l9963e_t *h)
 {
     l9963e_txn_t t;
     uint32_t v[2];
-    uint8_t d;
     if (h == NULL) {
         return L9963E_ERR_PARAM;
     }
@@ -420,6 +420,7 @@ l9963e_status_t l9963e_keepalive(l9963e_t *h)
     if (h->ring.attached && (h->ring.route_top != 0u)) {
         /* open ring: the highest device of the bottom part and the lowest of the top part,
          * each frame passes every unit on its side */
+        uint8_t d;
         uint8_t hi_bottom = 0u;
         uint8_t lo_top = 0u;
         for (d = 1u; d <= h->cfg.chain.n_devices; d++) {
@@ -466,7 +467,6 @@ static l9963e_status_t switch_freq(l9963e_t *h, l9963e_iso_freq_t f)
 {
     l9963e_txn_t t;
     l9963e_status_t st;
-    uint8_t d;
 
     /* 1. L9963T pins first (L9963T 4.4): the next frame still leaves at the old
      *    speed, the answers already come back at the new one */
@@ -484,6 +484,7 @@ static l9963e_status_t switch_freq(l9963e_t *h, l9963e_iso_freq_t f)
     /* 4. per-device values (top unit: Farthest_Unit, ISOH off, no FAULTH) */
     {
         batch_t b;
+        uint8_t d;
         batch_begin(h, &b);
         for (d = 1u; d <= h->cfg.chain.n_devices; d++) {
             batch_write(&b, d, L9963E_REG_DEV_GEN_CFG, devgen_value(h, d, f));
@@ -521,7 +522,6 @@ l9963e_status_t l9963e_chain_sleep(l9963e_t *h)
 {
     l9963e_txn_t t;
     l9963e_status_t st;
-    uint8_t d;
 
     if (h == NULL) {
         return L9963E_ERR_PARAM;
@@ -529,6 +529,7 @@ l9963e_status_t l9963e_chain_sleep(l9963e_t *h)
     if (h->cfg.fault_line.heartbeat_enable) {
         /* DS 4.3.2: heartbeat and FAULTH receiver off, wait 4 ms, receiver on */
         batch_t b;
+        uint8_t d;
         batch_begin(h, &b);
         for (d = 1u; d <= h->cfg.chain.n_devices; d++) {
             const uint32_t v = devgen_value(h, d, h->iso_freq) &

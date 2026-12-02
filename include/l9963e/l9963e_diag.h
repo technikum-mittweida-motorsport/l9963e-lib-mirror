@@ -29,31 +29,63 @@ extern "C" {
 /** All fault and status flags of one device (burst 0x7A, DS Table 25). */
 typedef struct {
     /* frame 1 */
-    bool ovr_latch, tcycle_ovf, sense_plus_open, sense_minus_open, ot_chip;
-    bool vana_ov, vdig_ov, vtref_uv, vtref_ov, vreg_uv, vreg_ov, vcom_ov, vcom_uv;
+    bool ovr_latch;
+    bool tcycle_ovf;
+    bool sense_plus_open;
+    bool sense_minus_open;
+    bool ot_chip;
+    bool vana_ov;
+    bool vdig_ov;
+    bool vtref_uv;
+    bool vtref_ov;
+    bool vreg_uv;
+    bool vreg_ov;
+    bool vcom_ov;
+    bool vcom_uv;
     uint8_t wake_source; /**< bit 4 gpio7, 3 spi, 2 isoline, 1 faulth, 0 cyclic */
     /* frame 2 */
-    bool loss_agnd, loss_dgnd, loss_cgnd, loss_gndref, trim_ok, cc_overflow, eob_time_error;
+    bool loss_agnd;
+    bool loss_dgnd;
+    bool loss_cgnd;
+    bool loss_gndref;
+    bool trim_ok;
+    bool cc_overflow;
+    bool eob_time_error;
     uint8_t gpio_fastchg_ot; /**< bit n = GPIO n+3 */
     /* frames 2-3 */
     uint8_t gpio_open;       /**< bit n = GPIO n+3 */
     bool eeprom_dwnld_done;
     uint16_t bal_open;       /**< bit n = cell n+1 */
     /* frame 4 */
-    bool vbat_comp_bist_fail, vreg_comp_bist_fail, vcom_comp_bist_fail, vtref_comp_bist_fail;
+    bool vbat_comp_bist_fail;
+    bool vreg_comp_bist_fail;
+    bool vcom_comp_bist_fail;
+    bool vtref_comp_bist_fail;
     uint16_t bal_short;
     /* frame 5 */
-    bool eeprom_crc_err_cal_ff, hwsc_done, vbat_open;
+    bool eeprom_crc_err_cal_ff;
+    bool hwsc_done;
+    bool vbat_open;
     uint16_t cell_open;      /**< bit n = pin Cn (C0..C14) */
     /* frame 6 */
-    bool eeprom_crc_err_sect0, comm_timeout, eeprom_crc_err_cal_ram, ram_crc_err;
+    bool eeprom_crc_err_sect0;
+    bool comm_timeout;
+    bool eeprom_crc_err_cal_ram;
+    bool ram_crc_err;
     uint16_t cell_uv;
     /* frame 7 */
-    bool vbatt_wrn_ov, vbatt_wrn_uv, vbattcrit_uv, vsum_uv;
+    bool vbatt_wrn_ov;
+    bool vbatt_wrn_uv;
+    bool vbattcrit_uv;
+    bool vsum_uv;
     uint16_t cell_ov;
     /* frame 8 */
-    bool bal_on, eof_bal, vbattcrit_ov, vsum_ov;
-    uint8_t gpio_ot, gpio_ut;
+    bool bal_on;
+    bool eof_bal;
+    bool vbattcrit_ov;
+    bool vsum_ov;
+    uint8_t gpio_ot;
+    uint8_t gpio_ut;
     /* frame 9-10 */
     uint8_t gpo_on;          /**< bit n = GPIO n+3 driven high */
     uint16_t cell_bal_uv;
@@ -61,14 +93,21 @@ typedef struct {
     uint8_t gpo_short;
     uint8_t gpio_bist_fail;
     /* frame 11 */
-    bool heartbeat_fault, faulth_line_fault, faulth_en, heartbeat_en;
+    bool heartbeat_fault;
+    bool faulth_line_fault;
+    bool faulth_en;
+    bool heartbeat_en;
     uint16_t mux_bist_fail;
     /* frame 12 */
     bool ovc_sleep;
     uint8_t heartbeat_cycle;
-    uint8_t bal_comp_hs_fail, bal_comp_ls_fail;
+    uint8_t bal_comp_hs_fail;
+    uint8_t bal_comp_ls_fail;
     /* frame 13 */
-    bool ovc_norm, osc_fail, clk_mon_en, clk_mon_init_done;
+    bool ovc_norm;
+    bool osc_fail;
+    bool clk_mon_en;
+    bool clk_mon_init_done;
     uint16_t open_bist_fail;
 } l9963e_faults_t;
 
@@ -98,7 +137,7 @@ typedef struct {
 l9963e_status_t l9963e_diag_read(l9963e_t *h, uint8_t dev, l9963e_faults_t *f);
 
 /** Decode raw 0x7A payloads (exposed for tests). */
-void l9963e_decode_burst_7a(const uint32_t frames[13], l9963e_faults_t *f);
+void l9963e_decode_burst_7a(const uint32_t f[13], l9963e_faults_t *o);
 
 /** True if any failure flag is set (status-only flags such as trim_ok are ignored). */
 bool l9963e_faults_any(const l9963e_faults_t *f);

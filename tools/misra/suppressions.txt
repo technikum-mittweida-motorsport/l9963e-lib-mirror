@@ -1,1 +1,5 @@
 misra-c2012-20.10:include/l9963e/l9963e_types.h
+misra-c2012-20.7:include/l9963e/l9963e_types.h
+misra-c2012-2.5:include/l9963e/*
+misra-c2012-15.5
+misra-c2012-8.7:src/*

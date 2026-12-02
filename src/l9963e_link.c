@@ -316,7 +316,7 @@ static l9963e_status_t fetch(l9963e_t *h, uint8_t rx[L9963E_FRAME_LEN], bool wai
     set_txen(h, false); /* before waiting: the wait then also covers the TXEN setup time */
     if (wait_answer) {
         if (h->link_mode == L9963E_LINK_BNE) {
-            const uint32_t limit = 2u * h->gap_after_last_us + 50u;
+            const uint32_t limit = (2u * h->gap_after_last_us) + 50u;
             while (!h->port->pin_read(h->port->ctx, L9963E_PIN_BNE)) {
                 if (l9963e_passed(h, h->t_last_cmd_us, limit)) {
                     h->stats.timeout++;
@@ -599,11 +599,11 @@ static l9963e_status_t run_once_bne(l9963e_t *h, l9963e_txn_t *t)
     uint8_t i;
     uint8_t tx[L9963E_FRAME_LEN];
     uint8_t rx[L9963E_FRAME_LEN];
-    l9963e_status_t st;
 
     h->pending.valid = false;
     for (i = 0u; i < t->n; i++) {
         l9963e_txn_op_t *op = &t->ops[i];
+        l9963e_status_t st;
         build_cmd(h, op, tx);
         st = send_cmd(h, tx, rx);
         if (st != L9963E_OK) {
@@ -799,7 +799,7 @@ static l9963e_status_t run_split(l9963e_txn_t *t)
 
 static l9963e_status_t run_routed(l9963e_txn_t *t)
 {
-    l9963e_t *h = t->h;
+    const l9963e_t *h = t->h;
     const uint32_t all = l9963e_all_mask(h->cfg.chain.n_devices);
     uint8_t need = 0u; /* bit 0: bottom, bit 1: top transceiver */
     uint8_t i;
@@ -861,7 +861,6 @@ l9963e_status_t l9963e_txn_run(l9963e_txn_t *t)
 
 l9963e_status_t l9963e_link_resync(l9963e_t *h)
 {
-    uint8_t tx[L9963E_FRAME_LEN];
     uint8_t rx[L9963E_FRAME_LEN];
     uint8_t i;
     l9963e_status_t st;
@@ -899,6 +898,7 @@ l9963e_status_t l9963e_link_resync(l9963e_t *h)
      * different registers until two answers in a row carry exactly the address
      * of the NOP sent one slot earlier. */
     {
+        uint8_t tx[L9963E_FRAME_LEN];
         uint8_t good = 0u;
         uint8_t prev_addr = 0u;
         for (i = 0u; i <= (2u * RX_QUEUE_DEPTH); i++) {
@@ -911,7 +911,7 @@ l9963e_status_t l9963e_link_resync(l9963e_t *h)
             if (i > 0u) {
                 const l9963e_status_t a = l9963e_frame_check_answer(rx, nop_dev(h), prev_addr, NULL, NULL);
                 good = ((a == L9963E_OK) || (a == L9963E_ERR_GSW)) ? (uint8_t)(good + 1u) : 0u;
-                if ((good >= 2u) || ((h->chain_state != L9963E_CHAIN_READY) && (i >= 1u))) {
+                if ((good >= 2u) || (h->chain_state != L9963E_CHAIN_READY)) {
                     h->pending.valid = true;
                     h->pending.nop = true;
                     return L9963E_OK;
@@ -935,10 +935,20 @@ static l9963e_status_t burst_fetch(l9963e_t *h, uint8_t rx[L9963E_FRAME_LEN])
     return xfer(h, dummy, rx, L9963E_FRAME_LEN);
 }
 
+/* time of one 40-bit frame on isoSPI */
+static uint32_t frame_time_us(const l9963e_t *h)
+{
+    uint32_t us = 123u;
+    if (h->iso_freq == L9963E_ISO_FAST) {
+        us = 16u;
+    }
+    return us;
+}
+
 static l9963e_status_t burst_once(l9963e_t *h, uint8_t dev, uint8_t cmd, uint32_t *frames, uint8_t n)
 {
     /* time of one 40-bit frame on isoSPI, and how long late frames are waited for in total */
-    const uint32_t frame_us = (h->iso_freq == L9963E_ISO_FAST) ? 16u : 123u;
+    const uint32_t frame_us = frame_time_us(h);
     const uint32_t budget = h->timing.burst_wait_us + ((h->iso_freq == L9963E_ISO_FAST) ? 400u : 3000u) +
                             h->timing.inter_frame_us;
     uint8_t tx[L9963E_FRAME_LEN];
@@ -960,7 +970,7 @@ static l9963e_status_t burst_once(l9963e_t *h, uint8_t dev, uint8_t cmd, uint32_
         /* DS 4.2.4.2: wait, then all answer frames in ONE chip-select window;
          * the last MOSI must be a valid command -> NOP read */
         (void)memset(buf, 0, sizeof(buf));
-        l9963e_frame_cmd_read(&buf[(uint32_t)(n - 1u) * L9963E_FRAME_LEN], nop_dev(h), NOP_ADDR);
+        l9963e_frame_cmd_read(&buf[((uint32_t)n - 1u) * L9963E_FRAME_LEN], nop_dev(h), NOP_ADDR);
         if (!h->port->caps.hw_inter_frame) {
             l9963e_wait_since(h, t_cmd, h->timing.burst_wait_us);
         }

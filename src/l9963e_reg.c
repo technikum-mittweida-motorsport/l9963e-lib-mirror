@@ -61,7 +61,7 @@ bool l9963e_shadow_get(const l9963e_t *h, uint8_t dev, uint8_t addr, uint32_t *v
         (addr < L9963E_SHADOW_FIRST) || (addr > L9963E_SHADOW_LAST)) {
         return false;
     }
-    if ((h->shadow_valid[dev - 1u] & (1u << (addr - L9963E_SHADOW_FIRST))) == 0u) {
+    if ((h->shadow_valid[dev - 1u] & ((uint32_t)1u << ((uint32_t)addr - (uint32_t)L9963E_SHADOW_FIRST))) == 0u) {
         return false;
     }
     *value = h->shadow[dev - 1u][addr - L9963E_SHADOW_FIRST];
@@ -141,7 +141,6 @@ l9963e_status_t l9963e_shadow_verify(l9963e_t *h, uint8_t *mismatch_dev, uint8_t
     uint8_t a;
     uint32_t vals[L9963E_SHADOW_COUNT];
     uint8_t addrs[L9963E_SHADOW_COUNT];
-    l9963e_status_t st;
 
     if (mismatch_dev != NULL) {
         *mismatch_dev = 0u;
@@ -153,7 +152,7 @@ l9963e_status_t l9963e_shadow_verify(l9963e_t *h, uint8_t *mismatch_dev, uint8_t
         addrs[a] = (uint8_t)(L9963E_SHADOW_FIRST + a);
     }
     for (d = 1u; d <= h->cfg.chain.n_devices; d++) {
-        st = l9963e_reg_read_multi(h, d, addrs, vals, (uint8_t)L9963E_SHADOW_COUNT);
+        const l9963e_status_t st = l9963e_reg_read_multi(h, d, addrs, vals, (uint8_t)L9963E_SHADOW_COUNT);
         if (st != L9963E_OK) {
             return st;
         }

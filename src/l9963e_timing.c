@@ -22,15 +22,16 @@
 
 uint64_t l9963e_isqrt64(uint64_t x)
 {
+    uint64_t rem = x;
     uint64_t res = 0u;
     uint64_t bit = 1uLL << 62;
 
-    while (bit > x) {
+    while (bit > rem) {
         bit >>= 2;
     }
     while (bit != 0u) {
-        if (x >= (res + bit)) {
-            x -= res + bit;
+        if (rem >= (res + bit)) {
+            rem -= res + bit;
             res = (res >> 1) + bit;
         } else {
             res >>= 1;
@@ -80,6 +81,9 @@ l9963e_status_t l9963e_timing_compute(const l9963e_timing_input_t *in, l9963e_ti
     out->inter_frame_us = div_ceil_u64(min_ps * (uint64_t)safety, PS_PER_US * 1000uLL);
     /* the answer is buffered in the master after one full round trip: same bound */
     out->answer_ready_us = out->inter_frame_us;
-    out->burst_wait_us = (in->iso_freq == L9963E_ISO_FAST) ? L9963E_BURST_WAIT_FAST_US : L9963E_BURST_WAIT_SLOW_US;
+    out->burst_wait_us = L9963E_BURST_WAIT_SLOW_US;
+    if (in->iso_freq == L9963E_ISO_FAST) {
+        out->burst_wait_us = L9963E_BURST_WAIT_FAST_US;
+    }
     return L9963E_OK;
 }

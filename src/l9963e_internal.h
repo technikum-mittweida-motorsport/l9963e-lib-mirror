@@ -66,7 +66,7 @@ l9963e_status_t l9963e_ring_check_locked(l9963e_t *h, l9963e_ring_status_t *stat
 /** Mask with the bits of devices 1..n set. */
 static inline uint32_t l9963e_all_mask(uint8_t n)
 {
-    return (n >= 32u) ? 0xFFFFFFFFu : ((1u << n) - 1u);
+    return (n >= 32u) ? 0xFFFFFFFFu : (((uint32_t)1u << n) - 1u);
 }
 
 /** Bits of @p addr that must read back as written (RW minus command-like RW fields). */

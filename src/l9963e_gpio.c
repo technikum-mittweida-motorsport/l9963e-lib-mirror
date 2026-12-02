@@ -30,7 +30,7 @@ static uint32_t conf_code(l9963e_gpio_mode_t m)
 l9963e_status_t l9963e_gpio_set_mode(l9963e_t *h, uint8_t dev, uint8_t gpio, l9963e_gpio_mode_t mode)
 {
     const uint8_t i = (uint8_t)(gpio - GPIO_FIRST);
-    const uint8_t pos = (uint8_t)(L9963E_GPIO9_3_CONF_GPIO3_CONFIG_POS + 2u * i);
+    const uint8_t pos = (uint8_t)((uint32_t)L9963E_GPIO9_3_CONF_GPIO3_CONFIG_POS + (2u * (uint32_t)i));
     l9963e_status_t st;
     if ((h == NULL) || !gpio_ok(gpio) || ((uint32_t)mode > (uint32_t)L9963E_GPIO_DIGITAL_OUT)) {
         return L9963E_ERR_PARAM;

@@ -162,26 +162,34 @@ uint8_t l9963e_conv_ovc_sleep_code(uint32_t ma, uint32_t shunt_uohm)
 
 uint8_t l9963e_conv_bal_time_code(uint32_t seconds, bool fine)
 {
-    const uint32_t step = fine ? 4u : 512u;
-    const uint32_t code = (seconds + step - 1u) / step;
+    uint32_t step = 512u;
+    uint32_t code;
+    if (fine) {
+        step = 4u;
+    }
+    code = (seconds + step - 1u) / step;
     return (uint8_t)sat(code, 127u);
 }
 
 uint32_t l9963e_conv_bal_time_s(uint8_t code, bool fine)
 {
-    return (uint32_t)(code & 0x7Fu) * (fine ? 4u : 512u);
+    uint32_t step = 512u;
+    if (fine) {
+        step = 4u;
+    }
+    return ((uint32_t)code & 0x7Fu) * step;
 }
-
-/* DS Table 38 */
-static const uint32_t s_data_ready_us[8] = { 380u, 1340u, 2610u, 10270u, 20480u, 40890u, 81720u, 163400u };
-static const uint32_t s_sample_min_us[8] = { 760u, 2680u, 5220u, 20540u, 40960u, 81780u, 163440u, 326800u };
 
 uint32_t l9963e_conv_data_ready_us(uint8_t filter)
 {
+    /* DS Table 38 */
+    static const uint32_t s_data_ready_us[8] = { 380u, 1340u, 2610u, 10270u, 20480u, 40890u, 81720u, 163400u };
     return s_data_ready_us[filter & 7u];
 }
 
 uint32_t l9963e_conv_sample_min_us(uint8_t filter)
 {
+    /* DS Table 38 */
+    static const uint32_t s_sample_min_us[8] = { 760u, 2680u, 5220u, 20540u, 40960u, 81780u, 163440u, 326800u };
     return s_sample_min_us[filter & 7u];
 }

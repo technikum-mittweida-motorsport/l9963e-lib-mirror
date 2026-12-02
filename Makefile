@@ -219,7 +219,7 @@ fuzz-libfuzzer:
 CPPCHECK ?= cppcheck
 misra:
 	$(CPPCHECK) --std=c99 --enable=warning,style,performance,portability --addon=misra --inline-suppr \
-	  --suppressions-list=tools/misra/suppressions.txt --error-exitcode=1 -Iinclude src
+	  -UL9963E_USER_CFG_FILE --suppressions-list=tools/misra/suppressions.txt --error-exitcode=1 -Iinclude src
 
 ci: gen-check all example py misra
 

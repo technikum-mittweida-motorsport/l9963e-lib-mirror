@@ -142,17 +142,16 @@ l9963e_status_t l9963e_diag_read(l9963e_t *h, uint8_t dev, l9963e_faults_t *f)
     return st;
 }
 
-/* latched (clear-on-read) fault registers; measurement registers are left alone */
-static const uint8_t s_latched[] = {
-    L9963E_REG_ADCV_CONV,     L9963E_REG_FAULTMASK2,      L9963E_REG_CSA_GPIO_MSK,   L9963E_REG_TEMPCHIP,
-    L9963E_REG_FAULTS1,       L9963E_REG_FAULTS2,         L9963E_REG_BAL_OPEN,       L9963E_REG_BAL_SHORT,
-    L9963E_REG_CELL_OPEN,     L9963E_REG_VCELL_UV,        L9963E_REG_VCELL_OV,       L9963E_REG_VGPIO_OT_UT,
-    L9963E_REG_VCELL_BAL_UV,  L9963E_REG_GPIO_FASTCHG_OT, L9963E_REG_MUX_BIST_FAIL,  L9963E_REG_BIST_COMP,
-    L9963E_REG_OPEN_BIST_FAIL, L9963E_REG_GPIO_BIST_FAIL,
-};
-
 l9963e_status_t l9963e_diag_clear(l9963e_t *h, uint8_t dev)
 {
+    /* latched (clear-on-read) fault registers; measurement registers are left alone */
+    static const uint8_t s_latched[] = {
+        L9963E_REG_ADCV_CONV,     L9963E_REG_FAULTMASK2,      L9963E_REG_CSA_GPIO_MSK,   L9963E_REG_TEMPCHIP,
+        L9963E_REG_FAULTS1,       L9963E_REG_FAULTS2,         L9963E_REG_BAL_OPEN,       L9963E_REG_BAL_SHORT,
+        L9963E_REG_CELL_OPEN,     L9963E_REG_VCELL_UV,        L9963E_REG_VCELL_OV,       L9963E_REG_VGPIO_OT_UT,
+        L9963E_REG_VCELL_BAL_UV,  L9963E_REG_GPIO_FASTCHG_OT, L9963E_REG_MUX_BIST_FAIL,  L9963E_REG_BIST_COMP,
+        L9963E_REG_OPEN_BIST_FAIL, L9963E_REG_GPIO_BIST_FAIL,
+    };
     uint32_t v[sizeof(s_latched)];
     uint8_t d;
     uint8_t first;
@@ -228,12 +227,14 @@ l9963e_status_t l9963e_diag_hwsc(l9963e_t *h, uint8_t dev, l9963e_bist_t *out)
 /* one pass of the PCB open procedure for even (@p even) or odd cells */
 static l9963e_status_t pcb_pass(l9963e_t *h, uint8_t dev, bool even, uint32_t settle_us, int32_t drop[L9963E_CELLS])
 {
-    const uint32_t cur = even ? L9963E_NCYCLE_PROG_1_PCB_OPEN_EN_EVEN_CURR_MSK : L9963E_NCYCLE_PROG_1_PCB_OPEN_EN_ODD_CURR_MSK;
+    uint32_t cur = L9963E_NCYCLE_PROG_1_PCB_OPEN_EN_ODD_CURR_MSK;
     l9963e_cells_t a;
     l9963e_cells_t b;
-    uint8_t c;
     l9963e_status_t st;
 
+    if (even) {
+        cur = L9963E_NCYCLE_PROG_1_PCB_OPEN_EN_EVEN_CURR_MSK;
+    }
     st = convert(h, dev, NULL); /* 1. without current */
     if (st == L9963E_OK) {
         st = l9963e_meas_read_cells(h, dev, &a);
@@ -256,8 +257,10 @@ static l9963e_status_t pcb_pass(l9963e_t *h, uint8_t dev, bool even, uint32_t se
         }
     }
     if (st == L9963E_OK) { /* 6. evaluate: cell n+1 is even when n is odd */
+        uint8_t c;
         for (c = 0u; c < L9963E_CELLS; c++) {
-            if (((c & 1u) != 0u) == even) {
+            const bool odd_index = ((c & 1u) != 0u);
+            if ((odd_index && even) || (!odd_index && !even)) {
                 drop[c] = (int32_t)a.uv[c] - (int32_t)b.uv[c];
             }
         }
@@ -376,7 +379,6 @@ l9963e_status_t l9963e_nvm_read(l9963e_t *h, uint8_t dev, uint16_t data[7], uint
                                      L9963E_REG_NVM_RD_4, L9963E_REG_NVM_RD_5, L9963E_REG_NVM_RD_6,
                                      L9963E_REG_NVM_RD_7, L9963E_REG_NVM_CMD_CNTR };
     uint32_t v[8];
-    uint8_t i;
     l9963e_status_t st;
     if ((h == NULL) || (data == NULL) || (dev == 0u)) {
         return L9963E_ERR_PARAM;
@@ -386,6 +388,7 @@ l9963e_status_t l9963e_nvm_read(l9963e_t *h, uint8_t dev, uint16_t data[7], uint
         st = l9963e_reg_read_multi(h, dev, regs, v, 8u);
     }
     if (st == L9963E_OK) {
+        uint8_t i;
         for (i = 0u; i < 7u; i++) {
             data[i] = (uint16_t)(v[i] & 0xFFFFu);
         }
@@ -401,7 +404,6 @@ static l9963e_status_t nvm_operation(l9963e_t *h, uint8_t dev, uint32_t oper)
 {
     l9963e_txn_t t;
     uint32_t v = 0u;
-    uint32_t waited = 0u;
     l9963e_status_t st;
 
     l9963e_txn_begin(h, &t);
@@ -414,17 +416,21 @@ static l9963e_status_t nvm_operation(l9963e_t *h, uint8_t dev, uint32_t oper)
         return st;
     }
     l9963e_delay(h, T_NVM_OP_US);
-    for (;;) {
-        st = l9963e_reg_read(h, dev, L9963E_REG_NVM_CMD_CNTR, &v);
-        if ((st != L9963E_OK) || (L9963E_FIELD_GET(v, L9963E_NVM_CMD_CNTR_NVM_WR_BUSY) == 0u)) {
-            break;
+    {
+        bool done = false;
+        uint32_t waited = 0u;
+        while (!done) {
+            st = l9963e_reg_read(h, dev, L9963E_REG_NVM_CMD_CNTR, &v);
+            if ((st != L9963E_OK) || (L9963E_FIELD_GET(v, L9963E_NVM_CMD_CNTR_NVM_WR_BUSY) == 0u)) {
+                done = true;
+            } else if (waited > (2u * T_NVM_OP_US)) {
+                st = l9963e_fail(h, L9963E_ERR_TIMEOUT, dev, L9963E_REG_NVM_CMD_CNTR);
+                done = true;
+            } else {
+                l9963e_delay(h, 1000u);
+                waited += 1000u;
+            }
         }
-        if (waited > (2u * T_NVM_OP_US)) {
-            st = l9963e_fail(h, L9963E_ERR_TIMEOUT, dev, L9963E_REG_NVM_CMD_CNTR);
-            break;
-        }
-        l9963e_delay(h, 1000u);
-        waited += 1000u;
     }
     {
         const l9963e_status_t off = l9963e_reg_write(h, dev, L9963E_REG_NVM_CMD_CNTR, 0u); /* NVM_PROGRAM = 0 */

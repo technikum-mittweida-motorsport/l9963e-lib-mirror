@@ -74,7 +74,6 @@ l9963e_status_t l9963e_ring_check_locked(l9963e_t *h, l9963e_ring_status_t *stat
     const uint32_t all = l9963e_all_mask(n);
     l9963e_ring_status_t rs;
     uint8_t d;
-    uint8_t lowest_lost = 0u;
 
     (void)memset(&rs, 0, sizeof(rs));
     h->ring.in_check = true;
@@ -88,10 +87,8 @@ l9963e_status_t l9963e_ring_check_locked(l9963e_t *h, l9963e_ring_status_t *stat
     /* from the top: n, n-1, ... until a silent device or the part the bottom reaches;
      * with the bottom reaching everything only device n (closes the loop) */
     for (d = n; d >= 1u; d--) {
-        if (((rs.bottom_mask & L9963E_DEVBIT(d)) != 0u) && ((rs.bottom_mask != all) || (d != n))) {
-            break;
-        }
-        if (!answers(h, d, 1u)) {
+        const bool reached = ((rs.bottom_mask & L9963E_DEVBIT(d)) != 0u) && ((rs.bottom_mask != all) || (d != n));
+        if (reached || !answers(h, d, 1u)) {
             break;
         }
         rs.top_mask |= L9963E_DEVBIT(d);
@@ -105,7 +102,7 @@ l9963e_status_t l9963e_ring_check_locked(l9963e_t *h, l9963e_ring_status_t *stat
     if (rs.bottom_mask != all) {
         /* the bottom part is contiguous from device 1: the cable above its last device is open */
         uint8_t k = 0u;
-        while ((k < n) && ((rs.bottom_mask & L9963E_DEVBIT(k + 1u)) != 0u)) {
+        while ((k < n) && ((rs.bottom_mask & L9963E_DEVBIT((uint32_t)k + 1u)) != 0u)) {
             k++;
         }
         rs.open_after = k;
@@ -120,7 +117,8 @@ l9963e_status_t l9963e_ring_check_locked(l9963e_t *h, l9963e_ring_status_t *stat
         *status = rs;
     }
     if (rs.lost_mask != 0u) {
-        while ((lowest_lost < n) && ((rs.lost_mask & L9963E_DEVBIT(lowest_lost + 1u)) == 0u)) {
+        uint8_t lowest_lost = 0u;
+        while ((lowest_lost < n) && ((rs.lost_mask & L9963E_DEVBIT((uint32_t)lowest_lost + 1u)) == 0u)) {
             lowest_lost++;
         }
         return l9963e_fail(h, L9963E_ERR_TIMEOUT, (uint8_t)(lowest_lost + 1u), L9963E_REG_DEV_GEN_CFG);

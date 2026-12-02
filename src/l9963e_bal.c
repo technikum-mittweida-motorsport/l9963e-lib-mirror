@@ -17,11 +17,11 @@ static void cell_mask_to_regs(uint16_t mask, uint32_t *r14_7, uint32_t *r6_1)
     *r14_7 = 0u;
     *r6_1 = 0u;
     for (c = 0u; c < L9963E_CELLS; c++) {
-        if ((mask & (1u << c)) != 0u) {
+        if ((mask & ((uint32_t)1u << c)) != 0u) {
             if (c >= 6u) {
-                *r14_7 |= (uint32_t)BAL_ON_CODE << (2u * (c - 6u));
+                *r14_7 |= (uint32_t)BAL_ON_CODE << (2u * ((uint32_t)c - 6u));
             } else {
-                *r6_1 |= (uint32_t)BAL_ON_CODE << (4u + 2u * c);
+                *r6_1 |= (uint32_t)BAL_ON_CODE << (4u + (2u * (uint32_t)c));
             }
         }
     }
@@ -32,9 +32,10 @@ static uint16_t regs_to_cell_mask(uint32_t r14_7, uint32_t r6_1)
     uint8_t c;
     uint16_t m = 0u;
     for (c = 0u; c < L9963E_CELLS; c++) {
-        const uint32_t code = (c >= 6u) ? ((r14_7 >> (2u * (c - 6u))) & 3u) : ((r6_1 >> (4u + 2u * c)) & 3u);
+        const uint32_t code = (c >= 6u) ? ((r14_7 >> (2u * ((uint32_t)c - 6u))) & 3u)
+                                        : ((r6_1 >> (4u + (2u * (uint32_t)c))) & 3u);
         if (code == BAL_ON_CODE) {
-            m |= (uint16_t)(1u << c);
+            m |= (uint16_t)((uint32_t)1u << c);
         }
     }
     return m;
@@ -89,7 +90,7 @@ l9963e_status_t l9963e_bal_set_cells(l9963e_t *h, uint8_t dev, uint16_t mask)
 /* ThrTimedBalCell: cells 13/14 in Bal_2 ... cells 1/2 in Bal_8; even cell at bit 8, odd at bit 0 */
 static uint8_t thr_reg(uint8_t cell)
 {
-    return (uint8_t)(L9963E_REG_BAL_8 - ((uint32_t)(cell - 1u) / 2u));
+    return (uint8_t)((uint32_t)L9963E_REG_BAL_8 - (((uint32_t)cell - 1u) / 2u));
 }
 
 static uint8_t thr_pos(uint8_t cell)
@@ -126,7 +127,10 @@ l9963e_status_t l9963e_bal_set_times(l9963e_t *h, uint8_t dev, const uint32_t se
 static l9963e_status_t write_start_stop(l9963e_t *h, uint8_t dev, bool start)
 {
     const uint32_t mask = L9963E_BAL_1_BAL_START_MSK | L9963E_BAL_1_BAL_STOP_MSK;
-    const uint32_t v = start ? L9963E_BAL_1_BAL_START_MSK : L9963E_BAL_1_BAL_STOP_MSK;
+    uint32_t v = L9963E_BAL_1_BAL_STOP_MSK;
+    if (start) {
+        v = L9963E_BAL_1_BAL_START_MSK;
+    }
     return l9963e_reg_update(h, dev, L9963E_REG_BAL_1, mask, v);
 }
 
@@ -181,8 +185,11 @@ l9963e_status_t l9963e_bal_info(l9963e_t *h, uint8_t dev, l9963e_bal_info_t *inf
     if (st != L9963E_OK) {
         return st;
     }
-    info->state = (l9963e_bal_status_t)(((L9963E_FIELD_GET(v[2], L9963E_BALCELL6_1ACT_BAL_ON) << 1) |
-                                         L9963E_FIELD_GET(v[2], L9963E_BALCELL6_1ACT_EOF_BAL)) & 3u);
+    {
+        const uint32_t state = ((L9963E_FIELD_GET(v[2], L9963E_BALCELL6_1ACT_BAL_ON) << 1) |
+                                L9963E_FIELD_GET(v[2], L9963E_BALCELL6_1ACT_EOF_BAL)) & 3u;
+        info->state = (l9963e_bal_status_t)state;
+    }
     info->selected = regs_to_cell_mask(v[1], v[2]);
     info->timer = (uint8_t)L9963E_FIELD_GET(v[0], L9963E_BAL_1_TIMEDBALTIMER);
     info->wd_timer = (uint8_t)L9963E_FIELD_GET(v[0], L9963E_BAL_1_WDTIMEDBALTIMER);

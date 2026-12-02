@@ -30,7 +30,7 @@ Stand: 2026-11-13. Plan: [plan.md](plan.md). Dieses Dokument wird bei jedem Meil
 | Fuzzer `fuzz_frame` (Standalone) | 1 000 000 Eingaben ohne Invariantenverletzung |
 | Zeilenabdeckung frame/timing/common | 100 % (Stand M1) |
 | Big-Endian-Build PowerPC GCC 4.9.4 (`make cross`) | ohne Warnung (`-Wall -Wextra -Werror -pedantic -Wconversion`), inkl. Trace-Recorder und C++-Wrapper (g++ 4.9) |
-| MISRA C:2012 (cppcheck) | läuft nur in der Linux-CI (lokales cppcheck von Strawberry ist defekt) |
+| MISRA C:2012 (cppcheck 2.13, Linux-CI) | ohne Befund; begründete Abweichungen (2.5, 8.7, 15.5, 20.7, 20.10) in `tools/misra/deviations.md` |
 
 CI: `.gitlab-ci.yml` ohne Runner-Tags, läuft auf den Shared Runnern von gitlab.com.
 
