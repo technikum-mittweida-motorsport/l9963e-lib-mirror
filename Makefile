@@ -91,7 +91,7 @@ $(BUILD)/test/sim_%$(EXE): test/sim/%.c $(SIM_SRC) $(SRC) $(BUILD)/unity.o $(wil
 # C++ wrapper tests (cpp/l9963e.hpp): library + simulator as a C archive, test as C++11
 # without exceptions/RTTI like on an embedded target
 CXXFLAGS_TEST := -std=c++11 -fno-exceptions -fno-rtti -Wall -Wextra -Werror -pedantic $(OPT) $(INC) -Icpp -Isim \
-                 -I$(UNITY_DIR) -DUNITY_INCLUDE_DOUBLE $(SAN_FLAGS) $(EXTRA_CFLAGS)
+                 -I$(UNITY_DIR) -DUNITY_INCLUDE_DOUBLE $(SAN_FLAGS) $(COV_FLAGS) $(EXTRA_CFLAGS)
 SIMLIB_OBJ := $(patsubst %.c,$(BUILD)/simobj/%.o,$(notdir $(SRC) $(SIM_SRC)))
 CPP_TESTS  := $(patsubst test/cpp/%.cpp,%,$(wildcard test/cpp/test_*.cpp))
 CPP_BINS   := $(patsubst %,$(BUILD)/test/cpp_%$(EXE),$(CPP_TESTS))
